@@ -2,7 +2,7 @@ import csv
 import importlib.util
 import tempfile
 import unittest
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from unittest.mock import patch
 
@@ -46,6 +46,27 @@ class Tracking(unittest.TestCase):
         r['data'][0][1]='1000'
         with self.assertRaisesRegex(ValueError,'nonzero activity'):
             m.monthly(r,'00685L','202112')
+    def test_calendar_recovers_last_close_when_new_month_is_empty(self):
+        november = {'stat':'OK','date':'20261101','fields':['日期','收盤指數'],
+                    'data':[['115/11/27','39,308.08'],['115/11/30','41,119.55']]}
+        absent = {'stat':'很抱歉，沒有符合條件的資料!'}
+        start, end = date(2026,11,27), date(2026,12,1)
+        with patch.object(m,'datetime') as dt:
+            dt.now.return_value = datetime(2026,12,1,8,0)
+            with patch.object(m,'request_json',side_effect=[november,absent]):
+                self.assertEqual(m.calendar(start,end),{'2026-11-27':'39308.08','2026-11-30':'41119.55'})
+            with patch.object(m,'request_json',side_effect=[absent,november]):
+                with self.assertRaisesRegex(ValueError,'Missing TAIEX month 202611'):
+                    m.calendar(start,end)
+            for invalid in ({'stat':'twse unavailable'}, {**absent,'data':[[]]}, {**absent,'date':'20261101'}):
+                with patch.object(m,'request_json',side_effect=[november,invalid]):
+                    with self.assertRaisesRegex(ValueError,'Missing TAIEX month 202612'):
+                        m.calendar(start,end)
+            self.assertFalse(m.opening_month_pending(absent,'202612',end,end))
+            late=date(2026,12,8)
+            dt.now.return_value = datetime(2026,12,8,11,0)
+            self.assertFalse(m.opening_month_pending(absent,'202612',start,late))
+
     def test_no_write_for_closed_day_or_bad_report(self):
         d='2026-11-26'
         source=(path.parents[1]/'tracking/market-snapshot.csv').read_text().splitlines()

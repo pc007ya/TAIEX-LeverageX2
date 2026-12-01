@@ -1,7 +1,11 @@
 import sys
 import unittest
 from pathlib import Path
+from datetime import date, datetime
+from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'scripts'))
+import update_tracking
+import update_index_candles as c
 from update_index_candles import TRACK, OUT, published, check_tracking, official_month, TWSE
 
 class IndexCandles(unittest.TestCase):
@@ -22,6 +26,17 @@ class IndexCandles(unittest.TestCase):
             official_month(body,'202610')
         with self.assertRaises(ValueError):
             official_month({**body,'data':[['115/11/27','100','103','105','110']]},'202611')
+
+    def test_opening_month_candle_skip_is_incremental_only(self):
+        start, end = date(2026,11,27), date(2026,12,1)
+        with patch.object(update_tracking, 'datetime') as dt, patch.object(c, 'request_json') as req:
+            dt.now.return_value = datetime(2026,12,1,8)
+            req.return_value = {'stat':'很抱歉，沒有符合條件的資料!'}
+            self.assertEqual(c.fetch('202612', None, incremental_range=(start,end)), {})
+            with self.assertRaisesRegex(ValueError,'Wrong TWSE report'):
+                c.fetch('202612', None)
+            with self.assertRaisesRegex(ValueError,'Wrong TWSE report'):
+                c.fetch('202611', None, incremental_range=(start,end))
 
 if __name__=='__main__':
     unittest.main()

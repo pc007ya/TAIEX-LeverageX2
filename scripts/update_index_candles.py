@@ -7,7 +7,7 @@ import json
 import os
 from pathlib import Path
 from zoneinfo import ZoneInfo
-from update_tracking import months, numeric, request_json, roc
+from update_tracking import months, numeric, opening_month_pending, request_json, roc
 
 OUT = Path('positioning/taiex-ohlc.csv')
 TRACK = Path('tracking/market-snapshot.csv')
@@ -36,11 +36,13 @@ def official_month(obj, month):
         out[d] = candle(row[i] for i in ix[1:])
     return out
 
-def fetch(month, cache):
+def fetch(month, cache, *, incremental_range=None):
     if cache:
         data=json.loads((cache/f'TAIEX-{month}.json').read_text(encoding='utf-8'))
     else:
         data=request_json(ENDPOINT,{'response':'json','date':month+'01'})
+        if incremental_range and opening_month_pending(data, month, *incremental_range):
+            return {}
     return official_month(data, month)
 
 def published(path):
@@ -77,7 +79,8 @@ def refresh(path, tracking, last, cache=None, backfill_start=None):
         raise ValueError('Unexpected daily update date; rebuild via dated backfill')
     incoming = {}
     for m in months(start,last):
-        incoming.update({d: row for d,row in fetch(m,cache).items() if start.isoformat()<=d<=last.isoformat()})
+        monthly_rows = fetch(m, cache, incremental_range=(start, last) if not backfill_start else None)
+        incoming.update({d: row for d,row in monthly_rows.items() if start.isoformat()<=d<=last.isoformat()})
     if old and (start.isoformat() not in incoming or tuple(map(numeric,incoming[start.isoformat()]))!=tuple(map(numeric,old[start.isoformat()]))):
         raise ValueError('Latest published OHLC differs from official anchor')
     data = {**old,**incoming}

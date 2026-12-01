@@ -146,10 +146,26 @@ def day_report(obj,d):
     check_day(row)
     return row
 
+def opening_month_pending(obj, month, start, end):
+    # TWSE returns this status before the new month has published its first close.
+    # This exception never applies to historical/backfill months, a month with a
+    # published anchor, a later recurring outage, or a malformed success response.
+    taipei_today = datetime.now(ZoneInfo('Asia/Taipei')).date()
+    return (
+        end == taipei_today and end.day <= 7
+        and month == end.strftime('%Y%m') and start.strftime('%Y%m') < month
+        and obj.get('stat') == '很抱歉，沒有符合條件的資料!'
+        and obj.get('data', []) == []
+        and obj.get('date', month + '01') == month + '01'
+    )
+
+
 def calendar(start, end):
     days={}
     for m in months(start,end):
         data=request_json('indicesReport/MI_5MINS_HIST',{'response':'json','date':m+'01'})
+        if opening_month_pending(data, m, start, end):
+            continue
         days.update(monthly(data,'TAIEX',m))
     return {d:v for d,v in days.items() if start.isoformat()<=d<=end.isoformat()}
 

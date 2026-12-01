@@ -37,8 +37,11 @@ test('adds a later index candle without advancing ETF or futures data',()=>{
  const row={date:'2026-11-26',index:39151.81};
  const days=extendWithIndex([row],map);
  assert.equal(days[0],row);
- assert.equal(days.at(-1).date,'2026-11-27');
- assert.equal(days.at(-1).index,39308.08);
- assert.equal(days.at(-1).units631,null);
- assert.equal(days.at(-1).long,null);
+ assert.equal(days.find(v=>v.date==='2026-11-27').index,39308.08);
+ const expectedLater=[...map.keys()].filter(d=>d>row.date).sort();
+ assert.deepEqual(days.slice(1).map(v=>v.date),expectedLater);
+ for(const added of days.slice(1)){
+  assert.equal(added.units631,null);
+  assert.equal(added.long,null);
+ }
 });
