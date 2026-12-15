@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-12T08:40:16+08:00",
+  "updatedAt": "2026-12-15T11:54:06+08:00",
   "note": "日行情非即時報價；各商品日期、契約分別標示。缺失或過期不計算。",
   "quotes": {
     "futures": {
       "symbol": "TX",
       "source": "TAIFEX 期貨每日交易行情",
-      "price": 36554.0,
+      "price": 37066.0,
       "status": "ok",
-      "quoteDate": "2026-12-11",
+      "quoteDate": "2026-12-14",
       "reason": null,
       "contractMonth": "202612",
       "session": "regular",
@@ -17,20 +17,20 @@
     "etf685L": {
       "symbol": "00685L",
       "source": "Yahoo Finance 00685L.TW（未還原日收盤價）",
-      "price": null,
-      "status": "unavailable",
-      "quoteDate": null,
-      "reason": "non-finite/non-positive price",
+      "price": 6.82,
+      "status": "ok",
+      "quoteDate": "2026-12-15",
+      "reason": null,
       "priceType": "close",
       "session": "regular"
     },
     "etf631L": {
       "symbol": "00631L",
       "source": "Yahoo Finance 00631L.TW（未還原日收盤價）",
-      "price": null,
-      "status": "unavailable",
-      "quoteDate": null,
-      "reason": "non-finite/non-positive price",
+      "price": 21.21,
+      "status": "ok",
+      "quoteDate": "2026-12-15",
+      "reason": null,
       "priceType": "close",
       "session": "regular"
     }
