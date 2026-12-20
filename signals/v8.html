@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>多空策略回測｜台股 76 檔</title><link rel="stylesheet" href="signals.css?v=8.4"><script src="v8-report.js?v=8.4" defer></script>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>多空策略回測｜台股 76 檔</title><link rel="stylesheet" href="signals.css?v=8.5"><script src="v8-report.js?v=8.4" defer></script>
 <style>
 [hidden]{display:none!important}#strategy{font-weight:700}#cmp tr.selected td{background:#eef7f6!important}#cmp tr td:first-child{color:#085f5a}
 
@@ -12,7 +12,7 @@ main{max-width:1260px}h1{font-size:clamp(23px,3vw,33px);letter-spacing:.01em}h2{
 #chipTable td:nth-child(3),#chipTable td:nth-child(4){font-weight:700}
 @media(max-width:600px){#chipTable th,#chipTable td{font-size:12px;padding:6px 3px}.chipBox .bar{font-size:13px}.chipBox a{font-size:12px}}
 </style></head>
-<body><main><nav><a href="./?ui=84#panel">← 逐股燈號</a><a href="#costs">個股籌碼與成本線</a><a href="#records">逐筆交易</a><a href="#rules">規則與缺口</a><a href="v7.html">V7 回放</a></nav>
+<body><main><nav><a href="./?ui=85#panel">← 逐股燈號</a><a href="#costs">個股籌碼與成本線</a><a href="#records">逐筆交易</a><a href="#rules">規則與缺口</a><a href="v7.html">V7 回放</a></nav>
 <header><small>台股 76 檔　／　2023.12.19 – 2026.12.18</small>
 <h1>五條成本線與放空回測</h1>
 <div class="controls">
@@ -29,7 +29,7 @@ main{max-width:1260px}h1{font-size:clamp(23px,3vw,33px);letter-spacing:.01em}h2{
 <section id="costs"><div class="bar"><div><small>02　／　歷史訊號與換手成本</small><h2 id="company">個股成本線</h2></div>
 <div class="controls"><select id="pick" aria-label="選擇股票"></select><select id="span" aria-label="顯示區間"><option value="60">60 日</option><option value="120" selected>120 日</option><option value="250">一年</option><option value="999">三年</option></select><button id="lastSignal">最近訊號</button></div></div>
 <div id="live"></div>
-<div class="chipBox"><div class="bar"><b id="chipTitle">五日籌碼</b><a href="./?ui=84#panel">查看 76 檔 →</a></div>
+<div class="chipBox"><div class="bar"><b id="chipTitle">五日籌碼</b><a href="./?ui=85#panel">查看 76 檔 →</a></div>
 <table id="chipTable"><thead><tr><th>項目</th><th>增減張數</th><th>餘額增減率</th><th>買賣超占量</th></tr></thead><tbody id="chipBody"></tbody></table></div><p id="nowCosts"></p><div class="line" id="keys"></div>
 <canvas id="plot8" role="img" aria-label="收盤、當日、5 日、20 日、60 日與錨定成交均價"></canvas>
 <input type="range" min="0" step="1" id="seek" aria-label="檢視日期">

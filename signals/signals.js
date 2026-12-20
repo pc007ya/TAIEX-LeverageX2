@@ -13,7 +13,7 @@ const columns=[
 const fields=Object.fromEntries(columns.map(c=>[c[1],c]));
 fields.chip8=['籌碼 / 30','chip8'];fields.regime=['弱市急漲','regime'];
 const versions={
- '8':['v8 score8 c chip8 dev8 dayVW vw5 vw20 vw60x anchorVW rsi vol f t5 mg sold big','daily8 v8','score8 dev8 sold rsi','日線 80 分中須達 50 分，另檢查籌碼、成本乖離與轉弱條件。盤中確認需通過 15 分和 5 分 K。','v8.html?ui=84','成本線與回測'],
+ '8':['v8 score8 c chip8 dev8 dayVW vw5 vw20 vw60x anchorVW rsi vol f t5 mg sold big','daily8 v8','score8 dev8 sold rsi','日線 80 分中須達 50 分，另檢查籌碼、成本乖離與轉弱條件。盤中確認需通過 15 分和 5 分 K。','v8.html?ui=85','成本線與回測'],
  '7':['v7 limit7 c dayVW cost60 dev60 chips7 vol f t5 mg sold big','hit7 proxy7 v7','hit7 dev60 sold','漲停後收低於成交均價，60 日乖離至少 15%，四項籌碼至少符合兩項，再看開板與反彈失敗。','v7.html','開板回放'],
  '6':['watch c r5 sold big f t5 mg loan loan5 loan60 sale sold60 pct w1','watch','watch sold r5','站上月線占比低於 50%、五日漲逾 15%、借賣五日增加，且大戶等必要資料完整。','#calc','費率試算'],
  '5':['','','','反彈限價，僅提供歷史回測。','method.html#summary','研究說明'],
@@ -31,12 +31,10 @@ const rateLabels={
 };
 const rateSort={f:'外資占量 %',t5:'投信占量 %',mg:'融資5日 %',sold:'借賣5日 %',sold60:'借賣60日 %',loan5:'借券5日 %',loan60:'借券60日 %'};
 let chipView='both';
-const chipNames={sold:'借券賣出',mg:'融資',f:'外資',t5:'投信',sold60:'借券賣出',loan5:'借券',loan60:'借券'};
-function rateHeading([label,f]){
- if(!rateLabels[f])return label;
- const term=f.endsWith('60')?'60日':'5日',flow=f==='f'||f==='t5';
- const unit=chipView==='lots'?(flow?'買賣超 張':'增減 張'):(flow?'占量 %':'增減 %');
- return chipNames[f]+'<span class="rateTitle" title="'+rateLabels[f]+'">'+term+unit+'</span>'
+function heading([label,f]){
+ if(!rateLabels[f])return '<th scope="col">'+label+'</th>';
+ const text=chipView==='rate'?rateSort[f]:label;
+ return '<th scope="col" data-chip="'+f+'" title="'+rateLabels[f]+'">'+text+'</th>'
 }
 function rateCell(row,f){
  const n=row[f+'Pct'],v=row[f];
@@ -45,13 +43,13 @@ function rateCell(row,f){
  const tone=x=>x>0?'up':x<0?'dn':'dim';
  const a='<strong class="subRate '+tone(n)+'" title="'+rateLabels[f]+'">'+rate+'</strong>';
  const b='<span class="chipLots '+(chipView==='lots'?tone(v):'')+'">'+lots+'</span>';
- return chipView==='lots'?b:chipView==='rate'?a:a+b
+ return chipView==='lots'?b:chipView==='rate'?a:b+a
 }
 function changeChipView(view){
  chipView=view;
  for(const b of document.querySelectorAll('#ratesHint button'))b.setAttribute('aria-pressed',String(b.dataset.view===view));
- const top=$('grid').scrollTop;
- drawGrid();$('grid').scrollTop=top
+ const grid=$('grid'),top=grid.scrollTop,left=grid.scrollLeft;
+ drawGrid();grid.scrollTop=top;grid.scrollLeft=left;updateJump()
 }
 function exportGrid(){
  const cols=specs.flatMap(s=>rateLabels[s[1]]?[s,[rateLabels[s[1]],s[1]+'Pct']]:[s]);
@@ -79,7 +77,7 @@ function selectVersion(v){
  specs=cols.split(' ').filter(Boolean).map(f=>fields[f]);
  $('filter').replaceChildren(...opts('all '+filters,filterText));
  const rates=specs.map(s=>s[1]).filter(f=>rateLabels[f]);
- $('ratesHint').hidden=!rates.length;
+ $('ratesHint').hidden=$('jumpChips').hidden=!rates.length;
  $('sort').replaceChildren(...opts(sorts+' rank',sortText),...rates.map(f=>new Option(rateSort[f],f+'Pct')));
  $('gridTitle').textContent='V'+v+' 逐股燈號';
  $('detail').href=url;$('detail').textContent=label+' →';
@@ -123,13 +121,23 @@ function drawGrid(){
   let r=rows[k];return (!query.length||query.some(q=>(k+r.name).toUpperCase().includes(q)))&&(!$('sector').value||r.cat===$('sector').value)&&({all:true,regime:r.regime,ridge:r.ridge>=90,daily8:r.daily8,v8:r.v8,hit7:r.hit7,proxy7:r.proxy7,v7:r.v7,watch:r.watch,new:!!r.t,weak:r.broken>0,warn:r.warn>=90,short:r.short>=90,long:r.long>=95}[filter])
  });
  if(sort!=='rank')shown.sort((a,b)=>((rows[b][sort]??-1e9)-(rows[a][sort]??-1e9))||((rows[b].warn??-1)-(rows[a].warn??-1)));
- $('count').textContent='顯示 '+shown.length+' / 76 檔';
- // Keep the existing export schema independent of the compact screen order.
- const priority=['sold','mg','f','t5'];
- const visible=[...priority.filter(f=>specs.includes(fields[f])).map(f=>fields[f]),...specs.filter(s=>!priority.includes(s[1]))];
- $('grid').innerHTML=shown.length?'<table><thead><tr><th scope="col">個股 · '+date(live.cut).slice(5)+'</th>'+visible.map(s=>'<th scope="col">'+rateHeading(s)+'</th>').join('')+'</tr></thead><tbody>'+shown.map(k=>'<tr data-id="'+k+'"><td><button data-k="'+k+'"><small>'+k+'</small>'+rows[k].name+'</button></td>'+visible.map(s=>'<td>'+cell(rows[k],s)+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'<p>　目前沒有符合條件的股票。</p>';
+ $('count').textContent=date(live.cut).slice(5)+' · '+shown.length+' / '+data.order.length+' 檔';
+ // Use the CSV field order. Additional percentages share the original lot cells.
+ const header='<th scope="col">代號</th><th scope="col">名稱</th>'+specs.map(heading).join('');
+ const body=shown.map(k=>'<tr data-id="'+k+'"><td>'+k+'</td><td><button data-k="'+k+'" aria-label="'+k+' '+rows[k].name+'">'+rows[k].name+'</button></td>'+specs.map(s=>'<td>'+cell(rows[k],s)+'</td>').join('')+'</tr>').join('');
+ $('grid').innerHTML=shown.length?'<table><thead><tr>'+header+'</tr></thead><tbody>'+body+'</tbody></table>':'<p>　目前沒有符合條件的股票。</p>';
  $('grid').scrollTop=0;
- $('csv').disabled=!shown.length;$('grid').scrollLeft=0;mark()
+ $('csv').disabled=$('jumpChips').disabled=!shown.length;$('grid').scrollLeft=0;mark();updateJump()
+}
+function updateJump(){
+ $('jumpChips').textContent=$('grid').scrollLeft>1?'回表首':'看籌碼'
+}
+function jumpChips(){
+ const grid=$('grid'),target=grid.querySelector('th[data-chip="mg"]')||grid.querySelector('th[data-chip]');
+ if(!target)return;
+ const pinned=grid.querySelector('th:nth-child(2)');
+ grid.scrollLeft=grid.scrollLeft>1?0:target.getBoundingClientRect().left-pinned.getBoundingClientRect().right;
+ updateJump()
 }
 function mark(){document.querySelectorAll('[data-id]').forEach(e=>e.classList.toggle('sel',e.dataset.id===key))}
 function save(name,a){
@@ -225,10 +233,11 @@ async function init(){
  $('perf').innerHTML='<table><thead><tr>'+['五日策略','筆數','勝率 %','平均淨利 %','中位 %','最差 %'].map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+d.performance.filter(r=>r[0]===2026&&(!r[2]||r[2]===d.chosen[r[1]])).map(r=>'<tr><td>'+(r[1]==='short'?'空方':'多方')+(r[2]?' ≥ '+r[2]:' 基準')+'</td>'+r.slice(3,8).map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
  for(let id of ['filter','sector','search','sort'])$(id).oninput=drawGrid;
  for(const btn of document.querySelectorAll('#ratesHint button'))btn.onclick=()=>changeChipView(btn.dataset.view);
+ $('jumpChips').onclick=jumpChips;$('grid').onscroll=updateJump;
  $('prev').onclick=()=>$('grid').scrollBy({left:-Math.max(100,$('grid').clientWidth-140),behavior:'smooth'});
  $('next').onclick=()=>$('grid').scrollBy({left:Math.max(100,$('grid').clientWidth-140),behavior:'smooth'});
  $('grid').onclick=e=>{let el=e.target.closest('[data-id]');if(el)stock(el.dataset.id,true)};
- $('reset').onclick=()=>{$('search').value=$('sector').value='';$('filter').value='all';$('sort').selectedIndex=0;changeChipView('both')};
+ $('reset').onclick=()=>{$('search').value=$('sector').value='';$('filter').value='all';$('sort').selectedIndex=0;$('grid').scrollLeft=0;changeChipView('both')};
  $('stock').onchange=e=>stock(e.target.value);$('wave').onchange=changeWave;
  $('center').onclick=()=>{$('cursor').value=0;draw()};$('cursor').oninput=draw;$('metric').onchange=draw;
  $('plot').onpointermove=$('plot').onclick=e=>{if(!points.length)return;let r=$('plot').getBoundingClientRect(),lo=+$('cursor').min,hi=+$('cursor').max;$('cursor').value=Math.round(lo+(hi-lo)*(e.clientX-r.left-51)/(r.width-68));draw()};
