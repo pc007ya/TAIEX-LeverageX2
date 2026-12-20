@@ -1,22 +1,24 @@
-<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>V8 五條成本線與策略比較｜台股 76 檔</title><link rel="stylesheet" href="signals.css?v=7"><script src="v8-report.js" defer></script>
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>多空策略回測｜台股 76 檔</title><link rel="stylesheet" href="signals.css?v=7"><script src="v8-report.js?v=8.2" defer></script>
 <style>
+[hidden]{display:none!important}#strategy{font-weight:700}#cmp tr.selected td{background:#eef7f6!important}#cmp tr td:first-child{color:#085f5a}
+
 main{max-width:1260px}h1{font-size:clamp(23px,3vw,33px);letter-spacing:.01em}h2{margin:5px 0 9px}nav a{background:transparent}header{background:linear-gradient(120deg,#0b293c,#163f52)}header .controls{margin:10px 0 18px}header label{display:flex;flex-direction:column;gap:4px;color:#bad8df;font-size:14px;flex:1}header select{font-weight:600;color:#12394e;border:none;padding:9px}header .stats div{background:#ffffff12}header .stats strong{font-size:26px}section small{color:#14726f;font-weight:650;letter-spacing:1px}.line{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:12px 0}.line button{text-align:left;border:1px solid #dbe7eb;border-top:3px solid var(--c);border-radius:7px;background:#f6fafb;color:#355163;font-size:13px;padding:7px 10px}.line b{display:block;font-size:17px;color:#0c2c43}.line button[aria-pressed=false]{opacity:.5;text-decoration:line-through}canvas{display:block;height:290px;width:100%;touch-action:pan-y}#seek{width:100%;padding:0;accent-color:#087675}#inspect{background:#edf6f5;font-size:14px;padding:9px;border-radius:8px}th,td{padding:9px;min-width:80px}tr.selected td{background:#dbf1ee!important}#cmp button{font-size:14px;padding:3px 6px;border:none;background:none;color:#006c67;font-weight:bold}#cmp td:nth-child(4){font-weight:bold}#info{font-size:15px;color:#25485d}#ledger{max-height:350px}.controls a{font-size:14px}.note{border-left:3px solid #e7b350;padding-left:12px}summary{font-weight:650;color:#15465c}article{display:grid;grid-template-columns:1fr 1fr;gap:10px}article div{padding:12px;background:#f2f7fa;border-radius:10px}article p{margin:5px 0}#hist{font-size:13px;color:#467082}
 @media(max-width:750px){main{padding:9px}section,header{padding:13px}nav{flex-wrap:wrap}nav a{padding:4px 6px}header label{min-width:42%;font-size:13px}header select{width:100%;padding:8px 4px}header .stats{grid-template-columns:repeat(2,1fr)}header .stats strong{font-size:22px}.line{grid-template-columns:repeat(3,1fr)}.line button{padding:5px;font-size:12px}.line b{font-size:15px}canvas{height:210px}td,th{padding:6px;font-size:13px;min-width:60px}th:first-child,td:first-child{min-width:76px;max-width:109px;white-space:normal}#cmp button{font-size:13px;line-height:1.35;padding:2px}article{grid-template-columns:1fr}.controls{gap:5px}#pick{max-width:48%}}
 </style></head>
 <body><main><nav><a href="./">← 多空訊號</a><a href="#costs">個股成本線</a><a href="#records">逐筆交易</a><a href="#rules">規則與缺口</a><a href="v7.html">V7 回放</a></nav>
 <header><small>台股 76 檔　／　2023.12.19 – 2026.12.18</small>
-<h1>V8 五條成本線與放空策略比較</h1>
+<h1>五條成本線與放空回測</h1>
 <div class="controls">
-<label>策略<select id="strategy"><option value="base">V6 弱市急漲</option><option value="probe">V7 日線候選</option><option value="daily8" selected>V8 五線＋籌碼</option><option value="weak8">V8 限弱市</option><option value="tf15">V8 加 15 分 K</option><option value="both">V8 加 15＋5 分 K</option></select></label>
+<label>策略版本<select id="strategy"><option value="base">V6 弱市急漲</option><option value="probe">V7 日線候選</option><option value="daily8" selected>V8 五線＋籌碼</option><option value="weak8">V8 限弱市</option><option value="tf15">V8 加 15 分 K</option><option value="both">V8 加 15＋5 分 K</option></select></label>
 <label>出場方式<select id="exitMode"><option value="split">分批停利停損</option><option value="take">只分批停利</option><option value="single">固定停利停損</option></select></label>
-<label>回測區間<select id="period"><option value="full">連續三年</option><option value="">V6 年度合計</option><option>2024</option><option>2025</option><option>2026</option><option value="recent">15 分 K 同期</option></select></label>
+<label>回測區間<select id="period"><option value="full">連續三年</option><option value="">年度合計</option><option>2024</option><option>2025</option><option>2026</option><option value="recent">15 分 K 同期</option></select></label>
 <label>交易成本<select id="fees"><option value="net">標準成本</option><option value="stress">高成本壓力</option></select></label>
 </div>
 <div class="stats" aria-live="polite"><div>交易筆數<strong id="n">—</strong></div><div>扣成本勝率<strong id="win">—</strong></div><div>平均每筆淨報酬<strong id="avg">—</strong></div><div>最差一筆<strong id="worst">—</strong></div></div>
 <p id="headline">載入回測資料…</p></header>
-<section><div class="bar"><div><small>01　／　同一出場方式與費率</small><h2>切換策略比較淨報酬</h2></div><div class="controls"><button id="original">V6 原始設定</button><button id="default8">V8 三年雙分批</button></div></div>
-<div class="scroll"><table><thead><tr><th>點選策略</th><th>筆數</th><th>勝率</th><th>每筆淨利</th><th>毛利</th><th>成本</th><th>最差一筆</th><th>進場日數</th><th>按日等權</th></tr></thead><tbody id="cmp"></tbody></table></div>
-<p id="info"></p><p class="note" id="compareNote"></p><p>固定三年研究顯示，V8 日線雙分批平均每筆 −1.147%，低於同出場的 V6。V7 僅有日線候選可比較。15 分 K 自 2026/09/30 起，5 分 K 自 11/25 起，完整 V8 尚無可驗證交易。切換盤中策略會自動對齊 15 分 K 期間。</p></section>
+<section><div class="bar"><div><small>01　／　扣除成本</small><h2>所選策略的回測結果</h2></div><button id="defaults">還原本版設定</button></div>
+<div class="scroll"><table><thead><tr><th>目前策略</th><th>筆數</th><th>勝率</th><th>每筆淨利</th><th>毛利</th><th>成本</th><th>最差一筆</th><th>進場日數</th><th>按日等權</th></tr></thead><tbody id="cmp"></tbody></table></div>
+<p id="info"></p><p class="note" id="compareNote"></p></section>
 <section id="costs"><div class="bar"><div><small>02　／　歷史訊號與換手成本</small><h2 id="company">個股成本線</h2></div>
 <div class="controls"><select id="pick" aria-label="選擇股票"></select><select id="span" aria-label="顯示區間"><option value="60">60 日</option><option value="120" selected>120 日</option><option value="250">一年</option><option value="999">三年</option></select><button id="lastSignal">最近訊號</button></div></div>
 <div id="live"></div><p id="nowCosts"></p><div class="line" id="keys"></div>
@@ -25,18 +27,17 @@ main{max-width:1260px}h1{font-size:clamp(23px,3vw,33px);letter-spacing:.01em}h2{
 <div id="inspect"></div><p id="hist"></p><p>點選色條開關成本線。橘點代表所選策略的收盤候選，尚未扣除同股重疊或資料尾端，與成交筆數不同。滑動圖表可看當時的成本和乖離。圖表與回測固定至 12/18，最新狀態另列。</p></section>
 <section id="records"><div class="bar"><div><small>03　／　回補明細</small><h2>逐筆交易</h2></div><div class="controls"><label><input type="checkbox" id="stockOnly"> 僅看所選股票</label><button id="download">下載目前交易 CSV</button></div></div><p id="recordsNote"></p>
 <div class="scroll" id="ledger"><table><thead><tr><th>個股</th><th>訊號日</th><th>進場日</th><th>空單價</th><th>淨利</th><th>第一批</th><th>第二批</th><th>毛利</th><th>成本</th></tr></thead><tbody id="trades"></tbody></table></div></section>
-<section id="rules"><small>04　／　邏輯、權重與資料範圍</small><h2>如何判定高檔轉弱</h2>
-<article>
+<section id="rules"><small>04　／　邏輯、權重與資料範圍</small><h2 id="ruleName">如何判定高檔轉弱</h2>
+<div id="otherRules" hidden></div><div id="eightRules"><article>
 <div><b>週線與估值　20 分</b><p>上週末收盤在當時 50 日高低區間前 20% 得 10 分。當日本益比在個股近 60 日達第 80 百分位得 5 分，至少需 40 個正值，缺值不加分。當時可得的千張大戶占比四週下降再得 5 分。</p></div>
 <div><b>五條成本線與日線　30 分</b><p>收盤低於當日、5 日、錨定均價各 5 分。比 20 日成本高至少 5%、比 60 日高至少 15% 各 5 分。近 5 日 RSI6 曾達 75、當日量比達 1.5 或上影占振幅達 35%，任一成立加 5 分。</p></div>
 <div><b>籌碼　30 分</b><p>外資與投信五日合計賣超 8 分，融資餘額五日增加 7 分，借券賣出餘額五日增加 8 分，大戶四週下降 7 分。四項須齊備。大戶在週線及籌碼中合計占 12 分。</p></div>
 <div><b>盤中確認　15＋5 分</b><p>15 分 K 由均價上方或持平跌破，最後兩根成交 K 仍在均價下。5 分 K 跌破後反彈收高、最高觸及均價 99.8% 卻未站回，之後尾盤再收低且最後兩根都在均價下。重新站回須重算。兩者為各自必須通過的條件，缺值不作失敗或成交。</p></div>
 </article>
 <p><b>V8 日線門檻</b>　前 80 分至少 50 分，籌碼至少 14 分，收盤高於 20 日成本、比 60 日成本高至少 10%，同時收低於當日均價。另需跌在 5 日或錨定成本下方，或上影占振幅至少 35%。限弱市版再要求 76 檔中站上月線占比低於 50%。15 分確認相當於另加 15 分，5 分確認再加 5 分，日線分數無法抵銷未通過的盤中條件。權重為研究假設，沒有獨立樣本外獲利證據。</p>
-<p><b>V6 與 V7</b>　V6 看弱市、五日漲逾 15%、借賣增加及籌碼完整。V7 日線看漲停收低、收低於均價、60 日乖離至少 15% 及至少兩項籌碼。46 個候選股日皆缺原版 1 分 K 確認。</p>
-<details open><summary>五條成本線怎麼算</summary><p>當日、5、20、60 日均價用含當日的成交金額合計除以成交股數合計。V8 將除權息前的價格換到訊號日基準，重大股本變動不跨期混算。與 V7 排除調整視窗的口徑不同。錨定線起點為近 60 日內最後一次收盤突破前 20 日最高價且成交股數達前 20 日均量 1.5 倍的日期，若沒有則採近 60 日量最大的收紅日。這些是成交均價，無法推定實際持有人成本。</p></details>
+</div><details><summary>五條成本線怎麼算</summary><p>當日、5、20、60 日均價用含當日的成交金額合計除以成交股數合計。V8 將除權息前的價格換到訊號日基準，重大股本變動不跨期混算。與 V7 排除調整視窗的口徑不同。錨定線起點為近 60 日內最後一次收盤突破前 20 日最高價且成交股數達前 20 日均量 1.5 倍的日期，若沒有則採近 60 日量最大的收紅日。這些是成交均價，無法推定實際持有人成本。</p></details>
 <details><summary>進出場、扣費與樣本切分</summary><p>訊號後次日開盤放空，同股不重疊，最長持有 3 個交易日。固定停利 4%、停損 7%。只分批停利時兩半各跌 4%、8% 回補，均漲 7% 停損。雙分批把第一半停損改為 3.5%。兩半獨立計費。跳空用開盤價，日線同觸先停損。每邊手續費 0.1425%、滑價 0.10%，賣出稅 0.30%，借券按含首尾曆日年息 3%。高成本改用單邊滑價 0.20%、年息 10%。</p>
 <p>連續三年從 2023/12/19 至 2026/12/18，須有後續三個交易日，可跨年。年度版沿用 V6，從 2024 年起且後第五個交易日需早於同年 12/31。15 分 K 同期按訊號日取連續版自 2026/09/30 起之交易。逐筆等名目，按日等權先算同進場日均值。固定名單有倖存偏誤，未檢查可借量、強制回補、保證金、成交限制及一價鎖死。報酬為研究模擬。</p></details>
-<p id="coverage"></p><p>資料取自證交所日行情、法人、融資券、借賣及集保週資料。富邦 MoneyDJ 分 K 需完整 18 或 54 格且有成交 K 合成開高低收與日線一致，均價依每根高低收均值乘量累積估算。盤後僅對候選檔查詢分 K，長期記錄判定結果。V7 另於觸漲停時查詢 1 分 K。</p>
-<div class="controls"><a href="v8-events.csv" download>日線候選與五線 CSV</a><a href="v8-coverage.csv" download>76 檔缺口 CSV</a><a href="method.html">歷代方法</a><a href="v7.html#sources">公開資料限制</a></div></section>
+<div id="eightFiles"><p id="coverage"></p><p>資料取自證交所日行情、法人、融資券、借賣及集保週資料。富邦 MoneyDJ 分 K 需完整 18 或 54 格且有成交 K 合成開高低收與日線一致，均價依每根高低收均值乘量累積估算。盤後僅對候選檔查詢分 K，長期記錄判定結果。V7 另於觸漲停時查詢 1 分 K。</p>
+<div class="controls"><a href="v8-events.csv" download>日線候選與五線 CSV</a><a href="v8-coverage.csv" download>76 檔缺口 CSV</a><a href="method.html">歷代方法</a><a href="v7.html#sources">公開資料限制</a></div></div></section>
 </main></body></html>

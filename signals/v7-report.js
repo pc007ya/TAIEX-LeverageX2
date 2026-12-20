@@ -6,17 +6,18 @@ const pct=(v,p=3)=>v==null?'—':(v>0?'+':'')+fmt(v,p)+'%';
 const stamp=i=>i===269?'13:30':String(9+Math.floor(i/60)).padStart(2,'0')+':'+String(i%60).padStart(2,'0');
 const read=async f=>{let r=await fetch(f,{cache:'no-cache'});if(!r.ok)throw Error(f);return f.endsWith('.csv')?(await r.text()).trim().split(/\r?\n/).slice(1).map(s=>s.split(',')):r.json()};
 let db,names,events,event7;
-const models={V6:'V6 固定',V6_TP:'V6 分批停利',V6_SPLIT:'V6 雙分批',OPEN:'觸頂收低 · 雙分批',DAY:'＋低於日均價',COST:'＋成本乖離 ≥15%',CHIP_FIXED:'＋籌碼 · 固定',CHIP_TP:'＋籌碼 · 分批停利',CHIP_SPLIT:'＋籌碼 · 雙分批',V7:'V7 分鐘確認'};
+const models={V6:'V6 固定',V6_TP:'V6 分批停利',V6_SPLIT:'V6 雙分批',OPEN:'觸頂收低 · 雙分批',DAY:'＋低於日均價',COST:'＋成本乖離 ≥15%',CHIP_FIXED:'V7 日線 · 固定',CHIP_TP:'V7 日線 · 分批停利',CHIP_SPLIT:'V7 日線 · 雙分批',V7:'V7 分鐘確認'};
 function compare7(){
  const yr=$('year').value;
  const get=k=>db.results[k][yr];
- $('bench').innerHTML=Object.entries(models).map(([k,label])=>{
+ const mode=$('version7').value;
+ const set={chip:['CHIP_FIXED','CHIP_TP','CHIP_SPLIT','V7'],steps:['OPEN','DAY','COST','CHIP_SPLIT'],base:['V6','V6_TP','V6_SPLIT']}[mode];
+ $('bench').innerHTML=Object.entries(models).filter(([key])=>set.includes(key)).map(([k,label])=>{
   const v=get(k);
-  return '<tr><td>'+label+'</td>'+(v.n?'<td>'+[v.n,fmt(v.win,1)+'%','<b class="'+(v.mean>0?'teal':'up')+'">'+pct(v.mean)+'</b>',pct(v.gross),fmt(v.cost,3)+'%',pct(v.worst),pct(v.stress),v.days,pct(v.exflat)].join('</td><td>')+'</td>':'<td colspan="9" style="text-align:left">'+(k==='V7'?'候選日缺分鐘線，無法估計':'無成熟交易')+'</td>')+'</tr>'
+  return '<tr class="'+(v.n?'':'missing')+'"><td>'+(mode==='steps'&&k==='CHIP_SPLIT'?'＋籌碼 · 雙分批':label)+'</td>'+(v.n?'<td>'+[v.n,fmt(v.win,1)+'%','<b class="'+(v.mean>0?'teal':'up')+'">'+pct(v.mean)+'</b>',pct(v.gross),fmt(v.cost,3)+'%',pct(v.worst),pct(v.stress),v.days,pct(v.exflat)].join('</td><td>')+'</td>':'<td colspan="9" style="text-align:left">'+(k==='V7'?'候選日缺分鐘線，無法估計':'無成熟交易')+'</td>')+'</tr>'
  }).join('');
- const a=get('V6'),b=get('CHIP_SPLIT');
- const band=x=>x.ci.map(n=>pct(n)).join(' 至 ');
- $('delta').textContent=a.n&&b.n?'日線籌碼雙分批比 V6 固定出場每筆'+(b.mean<a.mean?'少':'多')+fmt(Math.abs(b.mean-a.mean),3)+' 個百分點。月分組 95% 區間為 '+band(b)+'，V6 為 '+band(a)+'。':'此期間無足夠資料比較。';
+ const v=get(mode==='base'?'V6_SPLIT':'CHIP_SPLIT');
+ $('delta').textContent=mode==='steps'?'逐列增加日線篩選條件，均採雙分批出場。':v.n?'雙分批按進場日等權後為 '+pct(v.day)+'，共 '+v.days+' 個進場日。':'該區間無成熟樣本。'
 }
 function chart(){
  const cv=$('chart'),ctx=cv.getContext('2d'),w=cv.clientWidth,h=cv.clientHeight,s=window.devicePixelRatio||1;
@@ -72,7 +73,7 @@ async function run(){
  db=study;names=snap.rows;
  $('scope7').textContent='三年日線共 '+db.touch.toLocaleString()+' 個觸漲停股日，其中 '+db.events.length+' 個可回放。'+db.fullBars.toLocaleString()+' 個分鐘格中有 '+db.tradedBars.toLocaleString()+' 格有成交。缺少 '+(db.total-db.verified).toLocaleString()+' 個股日的完整分鐘線。通過日線篩選的 '+db.proxy+' 個股日全待補，雙分批排除同股持倉重疊後可模擬 45 筆。';
  $('gaps').innerHTML=cov.map(([k,d,m,t,v])=>'<tr><td>'+k+' '+names[k].name+'</td><td>'+[d,m,d-m,v+' / '+t,missing.filter(r=>r[0]===k).map(r=>date(r[1])).join('、')||'—'].join('</td><td>')+'</td></tr>').join('');
- $('case').onchange=replay;$('year').onchange=compare7;$('range').oninput=chart;
+ $('case').onchange=replay;$('year').onchange=$('version7').onchange=compare7;$('range').oninput=chart;
  $('chart').onpointermove=$('chart').onclick=e=>{
   const c=$('chart'),t=(e.clientX-c.getBoundingClientRect().left-43)*269/(c.clientWidth-65),arr=event7.plot;
   $('range').value=arr.reduce((a,b,i)=>Math.abs(b[0]-t)<Math.abs(arr[a][0]-t)?i:a,0);chart()

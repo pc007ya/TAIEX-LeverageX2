@@ -3,15 +3,61 @@ const $=id=>document.getElementById(id),fmt=(n,d=2)=>n==null?'—':typeof n==='n
 const date=d=>d?String(d).replace(/(....)(..)(..)/,'$1/$2/$3'):'—';
 const get=async file=>{const r=await fetch(file);if(!r.ok)throw Error(file);return r.json()};
 let live,data,rows,shown=[],key='2395',prof,points=[],wave,token=0;const cache={};
-const specs=[
+const columns=[
  ['V8 研究','v8'],['V8 日線 / 80','score8'],['V6 追蹤','watch'],['V7 研究','v7'],['漲停狀態','limit7'],['整日均價','dayVW'],['5 日成本','vw5'],['20 日成本','vw20'],['60 日成本 V8','vw60x'],['錨定成本','anchorVW'],['V8 乖離 %','dev8'],['60 日成本 V7','cost60'],['成本乖離 %','dev60',15,'alert'],['籌碼分 / 4','chips7',2,'alert'],['高點預警','warn',90,'alert'],['空方 V1','short',90,'dn'],['多方 V1','long',95,'up'],
  ['收盤價','c'],['五日漲幅 %','r5'],['借賣Δ5 張','sold'],['千張占比 %','pct'],['千張Δ週 pp','w1'],['千張Δ4週 pp','big'],
  ['RSI6','rsi',80,'alert'],['量比','vol',1.5,'alert'],['5日乖離 %','bias',10,'alert'],
  ['外資5日 張','f'],['投信5日 張','t5'],['融資Δ5 張','mg'],['借券餘額 張','loan'],['借券Δ5 張','loan5'],['借券Δ60 張','loan60'],['借賣餘額 張','sale'],['借賣Δ60 張','sold60'],
  ['距20日高 %','gap'],['近期創高','t'],['創高日弱收','weak'],['創高日低','low'],['五日線','ma'],['跌破條件','broken'],['空方 V2','ridge',90,'dn'],
  ['三年波峰','waves'],['V1 歷史筆數','testN'],['V1 勝率 %','testWin'],['V1 筆均 %','testMean']];
+const fields=Object.fromEntries(columns.map(c=>[c[1],c]));
+fields.chip8=['籌碼 / 30','chip8'];fields.regime=['弱市急漲','regime'];
+const versions={
+ '8':['v8 score8 c chip8 dev8 dayVW vw5 vw20 vw60x anchorVW rsi vol f t5 mg sold big','daily8 v8','score8 dev8 sold rsi','日線 80 分中須達 50 分，另檢查籌碼、成本乖離與轉弱條件。盤中確認需通過 15 分和 5 分 K。','v8.html','成本線與回測'],
+ '7':['v7 limit7 c dayVW cost60 dev60 chips7 vol f t5 mg sold big','hit7 proxy7 v7','hit7 dev60 sold','漲停後收低於成交均價，60 日乖離至少 15%，四項籌碼至少符合兩項，再看開板與反彈失敗。','v7.html','開板回放'],
+ '6':['watch c r5 sold big f t5 mg loan loan5 loan60 sale sold60 pct w1','watch','watch sold r5','站上月線占比低於 50%、五日漲逾 15%、借賣五日增加，且大戶等必要資料完整。','#calc','費率試算'],
+ '5':['','','','反彈限價，僅提供歷史回測。','method.html#summary','研究說明'],
+ '4':['','','','跨年篩選，僅提供歷史回測。','method.html#summary','研究說明'],
+ '3':['regime c r5 rsi vol bias f t5 mg sold big','regime','regime r5 rsi','站上月線占比低於 50%、個股五日漲逾 15%，並有基礎資料。','method.html#rules','策略說明'],
+ '2':['ridge c rsi vol bias f t5 mg sold big pct w1 loan loan5 loan60 sale sold60','ridge','ridge sold rsi','以含籌碼的五日淨報酬模型排名，空方觀察門檻為第 90 分位。','method.html#weights','策略說明'],
+ '1':['warn short long c rsi vol bias gap t weak low ma broken waves testN testWin testMean','warn short long new weak','warn short long rsi','預警、空方觀察門檻為第 90 分位，多方為第 95 分位。破兩線指跌破近期創高日低點及五日線。','method.html#alerts','策略說明']
+};
+const filterText={all:'全部訊號',daily8:'日線候選',v8:'盤中確認',hit7:'觸漲停',proxy7:'日線候選',v7:'收盤確認',watch:'符合觀察',regime:'弱市急漲',ridge:'籌碼空方',warn:'高點預警',short:'空方研究',long:'多方研究',new:'近期創高',weak:'收破任一線'};
+const sortText={score8:'日線分數',dev8:'成本乖離',dev60:'成本乖離',sold:'借賣增量',rsi:'RSI',rank:'市值順序',r5:'五日漲幅',watch:'觀察優先',hit7:'觸漲停優先',regime:'弱市急漲優先',ridge:'空方分位',short:'空方優先',long:'多方優先',warn:'預警優先'};
+let specs=[],version='8';
+function totals(){
+ const list=Object.values(rows),count=fn=>list.filter(fn).length+' 檔';
+ const past=benchRows.find(r=>r[0].startsWith('V'+version));
+ const values={
+  8:['日線候選',count(r=>r.daily8),'盤中確認',count(r=>r.v8)],
+  7:['觸漲停',count(r=>r.hit7),'收盤確認',count(r=>r.v7)],
+  6:['符合觀察',count(r=>r.watch),'前瞻已平倉',live.forward.n+' 筆'],
+  3:['符合觀察',count(r=>r.regime),'2026 回測',past?.[3]+' 筆'],
+  2:['空方觀察',count(r=>r.ridge>=90),'2026 回測',past?.[3]+' 筆'],
+  1:['高點預警',count(r=>r.warn>=90),'多方觀察',count(r=>r.long>=95)]
+ }[version]||['2026 回測',past[3]+' 筆','平均淨利',past[5]];
+ ['labelA','valueA','labelB','valueB'].forEach((id,i)=>$(id).textContent=values[i]);
+}
+function selectVersion(v){
+ version=v;$('version').value=v;
+ const [cols,filters,sorts,help,url,label]=versions[v];
+ const opts=(str,map)=>str.split(' ').filter(Boolean).map(f=>new Option(map[f],f));
+ specs=cols.split(' ').filter(Boolean).map(f=>fields[f]);
+ $('filter').replaceChildren(...opts('all '+filters,filterText));
+ $('sort').replaceChildren(...opts(sorts+' rank',sortText));
+ $('gridTitle').textContent='V'+v+' 逐股燈號';
+ $('detail').href=url;$('detail').textContent=label+' →';
+ $('how').textContent=help;
+ $('versionNote').textContent=({8:'盤中訊號仍在驗證，日線候選只供觀察。',7:'46 個歷史候選股日待補分鐘線，完整策略尚無可比較績效。',6:'2026 年模擬 60 筆，勝率 70%，扣成本每筆平均 −0.145%。'})[v]||help;
+ $('panel').hidden=!cols;$('backtest').hidden=!['2','3','4','5','6'].includes(v);
+ for(const id of ['six','frictionLink','exitsLink'])$(id).hidden=v!=='6';
+ $('first').hidden=v!=='1';
+ $('results').innerHTML=benchRows.filter(r=>r[0].startsWith('V'+v)).map(benchRow).join('');
+ totals();drawGrid();
+}
 function value(x,f){
- if(f==='watch')return x.halt?'缺報價':x.watch?'觀察':x.regime?'僅 V3':'—';
+ if(f==='regime')return x.halt?'缺報價':x.regime?'觀察':'—';
+ if(f==='watch')return x.halt?'缺報價':x.watch?'觀察':'—';
  if(f==='v8')return x.score8==null?'—':x.v8?'盤中確認':!x.daily8?'未達':x.ok15==null||x.ok5==null?'日線待查':'僅日線';
  if(f==='v7')return x.halt||x.v7==null?'—':x.v7?'確認':x.proxy7&&!x.minute7?'待分鐘線':x.minute7?.invalid?'曾失效':x.proxy7?'未確認':'—';
  if(f==='limit7')return x.halt||!x.hit7?'—':x.c===x.cap7?'收漲停':x.minute7?.firstOpen?'開板收低':'觸頂收低';
@@ -27,7 +73,7 @@ function cell(x,[_,f,t,color]){
  let tone=t!=null?(v>=t?color:'dim'):null;
  if(f==='v8'&&x.daily8)tone=x.v8?'dn':'alert';
  if(f==='v7'&&x.v7)tone='dn';
- if(f==='watch'&&x.watch)tone='alert';
+ if((f==='watch'&&x.watch)||(f==='regime'&&x.regime))tone='alert';
  if(f==='big'||f==='f'||f==='t5'||f==='w1')tone=v>0?'up':v<0?'dn':'dim';
  if(f==='mg'||f==='sold')tone=v>0?'alert':'dim';
  if(f==='broken')tone=x[f]?'dn':'dim';
@@ -37,7 +83,7 @@ function cell(x,[_,f,t,color]){
 function drawGrid(){
  const filter=$('filter').value,sort=$('sort').value,query=$('search').value.toUpperCase().trim().split(/[ ,，、]+/).filter(Boolean);
  shown=data.order.filter(k=>{
-  let r=rows[k];return (!query.length||query.some(q=>(k+r.name).toUpperCase().includes(q)))&&(!$('sector').value||r.cat===$('sector').value)&&({all:true,daily8:r.daily8,v8:r.v8,hit7:r.hit7,proxy7:r.proxy7,v7:r.v7,watch:r.watch,new:!!r.t,weak:r.broken>0,warn:r.warn>=90,short:r.short>=90,long:r.long>=95}[filter])
+  let r=rows[k];return (!query.length||query.some(q=>(k+r.name).toUpperCase().includes(q)))&&(!$('sector').value||r.cat===$('sector').value)&&({all:true,regime:r.regime,ridge:r.ridge>=90,daily8:r.daily8,v8:r.v8,hit7:r.hit7,proxy7:r.proxy7,v7:r.v7,watch:r.watch,new:!!r.t,weak:r.broken>0,warn:r.warn>=90,short:r.short>=90,long:r.long>=95}[filter])
  });
  if(sort!=='rank')shown.sort((a,b)=>((rows[b][sort]??-1e9)-(rows[a][sort]??-1e9))||((rows[b].warn??-1)-(rows[a].warn??-1)));
  $('count').textContent='顯示 '+shown.length+' / 76 檔';
@@ -110,18 +156,22 @@ async function init(){
    const {name,cat,hist,pending,file,testN,testWin,testMean}=d.rows[k];
    rows[k]={name,cat,hist,pending,file,testN,testWin,testMean,...live.rows[k]};
   }
-  const list=Object.values(rows);
-  $('v8now').textContent='日線候選 '+list.filter(r=>r.daily8).length+' 檔　15＋5 分確認 '+list.filter(r=>r.v8).length+' 檔';
-  $('v7now').textContent='當日分鐘線 '+list.filter(r=>r.minute7).length+'/76 檔　觸漲停 '+list.filter(r=>r.hit7).length+' 檔　V7 確認 '+list.filter(r=>r.v7).length+' 檔';
+  if(specs.length||$('panel').hidden)totals();
   $('stamp').textContent='台股研究　／　收盤 '+date(live.cut)+'　集保 '+date(live.weekly);
   $('breadth').textContent=fmt(live.breadth)+'%';
-  $('tracking').textContent=Object.values(rows).filter(r=>r.watch).length+' 檔';
-  $('paper').textContent=live.forward.n+' 筆'+(live.forward.n?' · 筆均 '+fmt(live.forward.mean,3)+'%':'');
   const days=(Date.now()-Date.parse(date(live.cut).replaceAll('/','-')+'T13:30:00+08:00'))/86400000;
   const weeks=(Date.now()-Date.parse(date(live.weekly).replaceAll('/','-')+'T13:30:00+08:00'))/86400000;
   $('status').textContent=live.count+' 檔有收盤價。'+(days>3.3?'收盤已超過三天，請核對休市與更新狀態。':'')+(weeks>9?'集保週報已超過九天。':'');
  };
  apply();
+ const initial=new URLSearchParams(location.search).get('v')?.replace(/^v/i,'');
+ selectVersion(['#backtest','#calc'].includes(location.hash)?'6':Object.hasOwn(versions,initial)?initial:'8');
+ $('version').disabled=false;
+ $('version').onchange=e=>{
+  selectVersion(e.target.value);
+  const u=new URL(location.href);u.searchParams.set('v',version);u.hash='';history.replaceState(null,'',u)
+ };
+ if(['#backtest','#calc'].includes(location.hash))$(location.hash.slice(1)).scrollIntoView();
  const remote='https://raw.githubusercontent.com/pc007ya/TAIEX-LeverageX2/main/signals/current.json';
  if(location.hostname==='pc007ya.github.io'){
   fetch(remote,{cache:'no-store',signal:AbortSignal.timeout(8500)}).then(r=>r.json()).then(q=>{
@@ -137,16 +187,15 @@ async function init(){
  $('prev').onclick=()=>$('grid').scrollBy({left:-Math.max(100,$('grid').clientWidth-140),behavior:'smooth'});
  $('next').onclick=()=>$('grid').scrollBy({left:Math.max(100,$('grid').clientWidth-140),behavior:'smooth'});
  $('grid').onclick=e=>{let el=e.target.closest('[data-id]');if(el)stock(el.dataset.id,true)};
- $('reset').onclick=()=>{$('search').value=$('sector').value='';$('filter').value='all';$('sort').value='watch';drawGrid()};
+ $('reset').onclick=()=>{$('search').value=$('sector').value='';$('filter').value='all';$('sort').selectedIndex=0;drawGrid()};
  $('stock').onchange=e=>stock(e.target.value);$('wave').onchange=changeWave;
  $('center').onclick=()=>{$('cursor').value=0;draw()};$('cursor').oninput=draw;$('metric').onchange=draw;
  $('plot').onpointermove=$('plot').onclick=e=>{if(!points.length)return;let r=$('plot').getBoundingClientRect(),lo=+$('cursor').min,hi=+$('cursor').max;$('cursor').value=Math.round(lo+(hi-lo)*(e.clientX-r.left-51)/(r.width-68));draw()};
  $('export').onclick=()=>save(key+'_'+wave[0],[['日序','日期','個股%','加權%','RSI6','量比','外資%','投信%','融資%','借賣%','千張Δ4週pp','借券張','借賣張','千張占比%'],...windowData().map((v,i)=>[i+(+$('cursor').min),...v.map(n=>n==null?null:+n.toFixed(4))])]);
- $('csv').onclick=()=>save('signals_'+live.cut,[['代號','名稱',...specs.map(s=>s[0])],...shown.map(k=>[k,rows[k].name,...specs.map(s=>value(rows[k],s[1]))])]);
+ $('csv').onclick=()=>save('signals_V'+version+'_'+live.cut,[['代號','名稱',...specs.map(s=>s[0])],...shown.map(k=>[k,rows[k].name,...specs.map(s=>value(rows[k],s[1]))])]);
  window.onresize=()=>{draw();compare()};drawGrid();compare();await stock(key)
 }
-init().catch(e=>{$('count').textContent='資料載入失敗，請重新整理。';console.error(e)});
-$('results').innerHTML=[
+const benchRows=[
 ['V2 籌碼模型','3 / 6%',5,88,'53.4%','−1.521%','−10.30%'],
 ['V3 弱市急漲','4 / 7%',3,110,'67.3%','−0.465%','−13.64%'],
 ['V4 跨年篩選','10 / 7%',5,232,'42.7%','−0.864%','−16.56%'],
@@ -154,4 +203,6 @@ $('results').innerHTML=[
 ['V3 ＋大戶減持','4 / 7%',3,62,'67.7%','−0.576%','−13.64%'],
 ['V3 ＋兩項同時','4 / 7%',3,40,'70.0%','−0.214%','−13.64%'],
 ['V6 ＋借賣增加','4 / 7%',3,60,'70.0%','−0.145%','−13.64%']
-].map(r=>'<tr>'+r.map((v,i)=>'<td>'+v+(i===2?' 日':'')+'</td>').join('')+'</tr>').join('');
+];
+const benchRow=r=>'<tr>'+r.map((v,i)=>'<td>'+v+(i===2?' 日':'')+'</td>').join('')+'</tr>';
+init().catch(e=>{$('count').textContent='資料載入失敗，請重新整理。';console.error(e)});

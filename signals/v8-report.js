@@ -30,7 +30,7 @@ function showLive(){
  put('nowCosts','最新收盤 '+fmt(r.c)+'　當日 '+fmt(r.vw1)+'　5 日 '+fmt(r.vw5)+'　20 日 '+fmt(r.vw20)+'　60 日 '+fmt(r.vw60x)+'　錨定 '+fmt(r.anchorVW)+'　60 日乖離 '+pct(r.dev8,2));
  const log=(m==='both'?live.v8log:m==='daily8'?live.daily8log:null);
  const done=log?.filter(z=>z.status==='DONE')||[];
- put('live',date(live.cut)+'　'+labels[m]+'　'+(missing?'缺資料':pass[m]?'符合條件':'未達條件')+'　V8 日線 '+(r.score8??'—')+'/80　籌碼 '+(r.chip8??'—')+'/30'+(log?'　全體前瞻已平倉 '+done.length+' 筆'+(done.length?'（標準雙分批 '+pct(avg(done.map(x=>x.net)))+'）':''):''));
+ put('live',date(live.cut)+'　'+labels[m]+'　'+(missing?'缺資料':pass[m]?'符合條件':'未達條件')+(m==='base'||m==='probe'?'':'　日線 '+(r.score8??'—')+'/80　籌碼 '+(r.chip8??'—')+'/30')+(log?'　全體前瞻已平倉 '+done.length+' 筆'+(done.length?'（標準雙分批 '+pct(avg(done.map(x=>x.net)))+'）':''):''));
 }
 function paint(){
  if(!lines.length)return;
@@ -60,7 +60,7 @@ function paint(){
  $('keys').querySelectorAll('button').forEach((b,i)=>{
   const v=q[i+1];b.innerHTML=costLabels[i]+'<b>'+fmt(v)+'</b>'+(i===0?'元':v==null?'—':pct((q[1]/v-1)*100,2))
  });
- put('inspect',date(q[0])+'　'+(q[m]?'● 符合所選策略':(m>=14&&q[0]<(m===14?'20260930':'20261125'))?'盤中資料未覆蓋':'未觸發')+'　V8 日線 '+(q[9]??'—')+'/80　錨定 '+date(q[7])+' '+({break:'放量突破',volume:'最大量收紅日'}[q[8]]||''));
+ put('inspect',date(q[0])+'　'+(q[m]?'● 符合所選策略':(m>=14&&q[0]<(m===14?'20260930':'20261125'))?'盤中資料未覆蓋':'未觸發')+(m<=11?'':'　日線 '+(q[9]??'—')+'/80')+'　錨定 '+date(q[7])+' '+({break:'放量突破',volume:'最大量收紅日'}[q[8]]||''));
  put('hist',date(part[0][0])+' – '+date(part.at(-1)[0])+'　畫面內 '+part.filter(r=>r[m]).length+' 個候選日。下方滑桿可回看全部歷史。');
  $('seek').value=focus;
 }
@@ -83,37 +83,44 @@ async function render(from){
  if(['tf15','both'].includes(m)&&p!=='recent'){
   if(from==='period')m=$('strategy').value='daily8';else p=$('period').value='recent'
  }
+ const url=new URL(location.href);url.searchParams.set('s',m);url.searchParams.delete('v');history.replaceState(null,'',url);
  const mode=val('exitMode'),full=p==='full'||p==='recent';
  const data=csvRows(await get('v8-'+(full?'full':'aligned')+'-'+mode+'.csv'));if(id!==rev)return;
  const active=data.filter(r=>p==='full'||!p||(p==='recent'?r.date>='20260930':r.date.startsWith(p)));
  let picked;
- $('cmp').innerHTML=models.map(key=>{
-  const group=active.filter(r=>r.model===key),v=summary(group);
-  if(key===m){picked=v;trades=group}
-  const wait=key==='both'?'5 分 K 期間無日線候選':key==='tf15'&&p!=='recent'?'切換至 15 分 K 同期':'無樣本';
-  return '<tr class="'+(key===m?'selected':'')+'"><td><button data-model="'+key+'">'+labels[key]+'</button></td>'+(v&&(key!=='tf15'||p==='recent')?'<td>'+[v.n,fmt(v.win,1)+'%','<span class="'+(v.mean<0?'up':'teal')+'">'+pct(v.mean)+'</span>',pct(v.gross),fmt(v.cost,3)+'%',pct(v.worst),v.days,pct(v.day)].join('</td><td>')+'</td>':'<td colspan="8" style="text-align:left">'+wait+'</td>')+'</tr>'
- }).join('');
+ trades=active.filter(r=>r.model===m);
+ picked=summary(trades);
+ const wait=m==='both'?'5 分 K 期間無日線候選':'無樣本';
+ $('cmp').innerHTML='<tr class="selected"><td>'+labels[m]+'</td>'+(picked?'<td>'+[picked.n,fmt(picked.win,1)+'%','<span class="'+(picked.mean<0?'up':'teal')+'">'+pct(picked.mean)+'</span>',pct(picked.gross),fmt(picked.cost,3)+'%',pct(picked.worst),picked.days,pct(picked.day)].join('</td><td>')+'</td>':'<td colspan="8" style="text-align:left">'+wait+'</td>')+'</tr>';
+ const eight=m!=='base'&&m!=='probe';
+ $('eightRules').hidden=$('eightFiles').hidden=!eight;
+ $('otherRules').hidden=eight;
+ put('ruleName',labels[m]+' · 判定條件');
+ put('otherRules',m==='base'?'站上月線占比低於 50%、個股五日漲逾 15%、借賣增加，且必要籌碼齊全。':'漲停收低、收低於均價、60 日乖離至少 15% 及至少兩項籌碼。46 個候選股日皆缺原版 1 分 K 確認。');
  put('n',picked?fmt(picked.n,0):'無樣本');put('win',picked?fmt(picked.win,1)+'%':'—');put('avg',pct(picked?.mean));put('worst',pct(picked?.worst));
- const ref=summary(active.filter(r=>r.model==='base'));
+
  const explain=({base:'弱市中五日急漲、借賣增加。',probe:'日線初篩，缺少 1 分 K 開板確認。',daily8:'五條成本線、上週位階、估值與籌碼。',weak8:'五線條件再加站上月線占比低於 50%。',tf15:'15 分 K 樣本僅涵蓋 55 個交易日。',both:'5 分 K 只有 18 個完整交易日，尚無日線候選可供確認。'})[m];
- put('headline',labels[m]+'　'+explain+(picked&&ref&&m!=='base'?'與同出場、同期間 V6 相差 '+pct(picked.mean-ref.mean).slice(0,-1)+' 個百分點。':''));
+ put('headline',labels[m]+'　'+explain);
  const t=db.res[m][mode][p];
- put('info',(p==='recent'?'2026/09/30–12/18 同期比較。':p==='full'?'連續三年，允許跨年持倉。':'沿用 V6 年度切分，排除跨年度訊號。')+(picked?'剔除持倉期間含一價日的 '+t.flat+' 筆後，平均 '+pct(summary(trades.filter(r=>r.flat!=='True'))?.mean)+'。':'')+(t.ci&&t.ci[0]!==t.ci[1]&&val('fees')==='net'?'按進場月重抽 5,000 次，95% 區間 '+t.ci.map(v=>pct(v)).join(' 至 ')+'。':''));
+ put('info',(p==='recent'?'2026/09/30–12/18 同期比較。':p==='full'?'連續三年，允許跨年持倉。':'年度切分，排除跨年度訊號。')+(picked?'剔除持倉期間含一價日的 '+t.flat+' 筆後，平均 '+pct(summary(trades.filter(r=>r.flat!=='True'))?.mean)+'。':'')+(t.ci&&t.ci[0]!==t.ci[1]&&val('fees')==='net'?'按進場月重抽 5,000 次，95% 區間 '+t.ci.map(v=>pct(v)).join(' 至 ')+'。':''));
  put('compareNote',({single:'固定回補，跌 4% 停利、漲 7% 停損。',take:'各半跌 4% 與 8% 停利，兩批同為漲 7% 停損。',split:'第一半跌 4% 停利、漲 3.5% 停損。第二半跌 8% 停利、漲 7% 停損。'})[mode]+(val('fees')==='net'?'單邊滑價 0.10%，借券年費 3%。':'單邊滑價 0.20%，借券年費 10%。')+'最長持有三日。');
  showLive();paint();ledger()
 }
-function choose(m){$('strategy').value=m;render('strategy')}
+
 async function run(){
  [db,names,live]=await Promise.all([get('v8-study.json'),get('snapshot.json').then(x=>x.rows),get('current.json')]);
  const u=new URLSearchParams(location.search);
  for(const k of Object.keys(db.files).sort())$('pick').add(new Option(k+' '+names[k].name,k));
  $('pick').value=db.files[u.get('k')]?u.get('k'):'2395';
  if(models.includes(u.get('s')))$('strategy').value=u.get('s');
+ else if(u.get('v')==='6')$('strategy').value='base';
+ else if(u.get('v')==='7')$('strategy').value='probe';
  put('coverage','全期 '+fmt(db.total,0)+' 個股日，五條成本線齊全 '+fmt(db.lines,0)+' 個，能完成日線評分 '+fmt(db.ready,0)+' 個，本益比分位可用 '+fmt(db.pe,0)+' 個。共 '+fmt(db.events,0)+' 個日線候選，15 分 K 驗證 4,180 個股日，涵蓋其中 45 個候選，28 個通過。5 分 K 驗證 1,368 個股日，該期間沒有日線候選。');
  for(const key of ['strategy','period','fees','exitMode'])$(key).onchange=()=>render(key);
- $('cmp').onclick=e=>{const b=e.target.closest('[data-model]');if(b)choose(b.dataset.model)};
- $('original').onclick=()=>{$('period').value='';$('exitMode').value='single';$('fees').value='net';choose('base')};
- $('default8').onclick=()=>{$('period').value='full';$('exitMode').value='split';$('fees').value='net';choose('daily8')};
+ $('defaults').onclick=()=>{
+  const m=val('strategy');
+  $('period').value=m==='base'?'':'full';$('exitMode').value=m==='base'?'single':'split';$('fees').value='net';render('strategy')
+ };
  $('pick').onchange=()=>loadLines();$('stockOnly').onchange=ledger;$('span').onchange=paint;
  $('trades').onclick=e=>{const b=e.target.closest('[data-row]');if(!b)return;const r=filtered[+b.dataset.row];$('pick').value=r.k;loadLines(r.date);$('costs').scrollIntoView()};
  $('seek').oninput=()=>{focus=+val('seek');paint()};
