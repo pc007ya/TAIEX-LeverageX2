@@ -28,3 +28,14 @@ test('Weights, thresholds and research results',()=>{
  assert.equal(x[3],800);assert.ok(+x[5]<0);
  assert.ok(rows['2395'].warn>=90&&rows['2395'].short<90)
 });
+test('V6 exit grid uses the exact costs for 300 year-parameter combinations',()=>{
+ const b=load('exit-paths.json'),a=readFileSync(new URL('./exit-sensitivity.csv',import.meta.url),'utf8').trim().split('\n').slice(1);
+ assert.equal(a.length,300);assert.equal(Object.keys(b).length,300);
+ for(const row of a){
+  const [year,tp,sl,h,,n,win,mean]=row.split(',').map(Number);
+  const net=b[[tp,sl,h,year].join('-')].map(([g,d])=>g-.3-.2425*(2-g/100)-3*d/365);
+  assert.equal(net.length,n);
+  assert.ok(Math.abs(net.reduce((x,y)=>x+y,0)/n-mean)<.000006);
+  assert.ok(Math.abs(net.filter(v=>v>0).length/n*100-win)<.000006)
+ }
+});

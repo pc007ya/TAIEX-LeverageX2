@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>多空訊號｜台股 76 檔</title><link href="signals.css?v=6" rel="stylesheet"><script src="signals.js?v=6" defer></script></head>
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>多空訊號｜台股 76 檔</title><link href="signals.css?v=7" rel="stylesheet"><script src="signals.js?v=6" defer></script><script src="calculator.js" defer></script></head>
 <body><main>
 <nav aria-label="工具分頁"><a href="../">台股面板</a><a href="../tracking/">累積報酬</a><a href="../positioning/">外資與 ETF</a><a href="../crossmarket/">跨市場與估值</a><a href="../rotation/">資金輪動</a><a href="./" aria-current="page">多空訊號</a></nav>
 <header><div class="bar"><div><small id="stamp">台股研究　／　讀取盤後資料…</small><h1>多空訊號</h1></div><a class="action" href="https://github.com/pc007ya/TAIEX-LeverageX2/blob/main/signals/README.md">多空訊號邏輯、權重與資料範圍 ↗</a></div>
@@ -14,6 +14,12 @@
 <section id="backtest"><div class="bar"><h2>放空回測 · 2026 年</h2><a href="friction.csv" download>成本敏感度 CSV</a></div>
 <p>比較每筆空單的成本後報酬。停利、停損均從成交價計算。跳空按開盤，盤中同觸先停損。年度內可能同日多檔，不能將單筆報酬相加當作組合報酬。</p>
 <div class="scroll"><table><thead><tr><th>策略</th><th>停利 / 停損</th><th>最長持有</th><th>筆數</th><th>勝率</th><th>筆均淨報酬</th><th>最差一筆</th></tr></thead><tbody id="results"></tbody></table></div>
+<div id="calc"><div class="bar"><h3>V6 停利停損與費率試算</h3><a href="exit-sensitivity.csv" download>100 組出場比較 CSV</a></div>
+<p>固定 V6 進場條件，選擇下面的出場方式和實際費率。另計賣出稅 0.3%。100 組中有 4 組在原費率下通過 2024、2025 兩年獲利檢查，沒有一組連續三年為正。</p>
+<div class="params"><label>停利 %<select id="take"><option>3</option><option selected>4</option><option>5</option><option>7</option><option>10</option></select></label><label>停損 %<select id="stop"><option>2</option><option>3</option><option>4</option><option>5</option><option selected>7</option></select></label><label>持有上限（日）<select id="hold"><option>1</option><option>2</option><option selected>3</option><option>5</option></select></label><label>單邊手續費 %<input type="number" inputmode="decimal" id="fee" value="0.1425" min="0" max="100" step="any" required></label><label>單邊滑價 %<input type="number" inputmode="decimal" id="slip" value="0.1" min="0" max="100" step="any" required></label><label>年借券費 %<input type="number" inputmode="decimal" id="apr" value="3" min="0" max="100" step="any" required></label></div><div class="controls"><button id="restore">還原 V6</button><button id="cheaper">五折、低滑價</button></div>
+<p id="calcout" aria-live="polite">讀取模擬交易…</p>
+<div class="scroll"><table><thead><tr><th>年度</th><th>筆數</th><th>勝率</th><th>筆均毛利</th><th>平均成本</th><th>筆均淨利</th><th>最差一筆</th></tr></thead><tbody id="annual"></tbody></table></div>
+<p>合計按交易筆數加權。試算只影響此框，以下是固定 V6（4% / 7% / 3 日）的研究結果。</p></div>
 <p>V6 比 V3 多要求借賣增加與完整籌碼。平均毛利 0.655%，平均成本 0.800%，損平所容許的平均成本約 0.655%。60 筆集中在 23 個進場日，只有 6 個月份。2026 已用於多輪檢視，下表是成本試算。</p>
 <div class="scroll"><table><thead><tr><th>V6 費率情境</th><th>單邊滑價</th><th>年借券費</th><th>筆均淨報酬</th><th>月分組 95% 區間</th></tr></thead><tbody>
 <tr><td>原手續費</td><td>0.10%</td><td>3%</td><td>−0.145%</td><td>−2.433% ～ +0.619%</td></tr>
