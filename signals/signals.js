@@ -2,14 +2,16 @@
 const $=id=>document.getElementById(id),fmt=(n,d=2)=>n==null?'—':typeof n==='number'?n.toLocaleString('en-US',{maximumFractionDigits:d}):n;
 const date=d=>d?String(d).replace(/(....)(..)(..)/,'$1/$2/$3'):'—';
 const get=async file=>{const r=await fetch(file);if(!r.ok)throw Error(file);return r.json()};
-let data,rows,shown=[],key='2395',prof,points=[],wave,token=0;const cache={};
+let live,data,rows,shown=[],key='2395',prof,points=[],wave,token=0;const cache={};
 const specs=[
- ['高點預警','warn',90,'alert'],['空方研究','short',90,'dn'],['多方研究','long',95,'up'],
- ['收盤價','c'],['距20日高 %','gap'],['近期創高','t'],['創高日弱收','weak'],['創高日低','low'],['五日線','ma'],['跌破條件','broken'],
+ ['V6 追蹤','watch'],['高點預警','warn',90,'alert'],['空方 V1','short',90,'dn'],['多方 V1','long',95,'up'],
+ ['收盤價','c'],['五日漲幅 %','r5'],['借賣Δ5 張','sold'],['千張占比 %','pct'],['千張Δ週 pp','w1'],['千張Δ4週 pp','big'],
  ['RSI6','rsi',80,'alert'],['量比','vol',1.5,'alert'],['5日乖離 %','bias',10,'alert'],
- ['外資5日 張','f'],['投信5日 張','t5'],['融資Δ5 張','mg'],['借賣Δ5 張','sold'],['千張Δ週 pp','w1'],
- ['三年波峰','waves'],['測試空單數','testN'],['空單勝率 %','testWin'],['筆均淨利 %','testMean']];
+ ['外資5日 張','f'],['投信5日 張','t5'],['融資Δ5 張','mg'],['借券餘額 張','loan'],['借券Δ5 張','loan5'],['借券Δ60 張','loan60'],['借賣餘額 張','sale'],['借賣Δ60 張','sold60'],
+ ['距20日高 %','gap'],['近期創高','t'],['創高日弱收','weak'],['創高日低','low'],['五日線','ma'],['跌破條件','broken'],['空方 V2','ridge',90,'dn'],
+ ['三年波峰','waves'],['V1 歷史筆數','testN'],['V1 勝率 %','testWin'],['V1 筆均 %','testMean']];
 function value(x,f){
+ if(f==='watch')return x.halt?'缺報價':x.watch?'觀察':x.regime?'僅 V3':'—';
  if(f==='waves')return x.hist.length;
  const v=x[f];if(v==null)return null;
  if(f==='broken')return ['守住','破一線','破兩線'][v];
@@ -20,7 +22,8 @@ function value(x,f){
 function cell(x,[_,f,t,color]){
  const v=value(x,f);if(v==null)return '—';
  let tone=t!=null?(v>=t?color:'dim'):null;
- if(f==='f'||f==='t5'||f==='w1')tone=v>0?'up':v<0?'dn':'dim';
+ if(f==='watch'&&x.watch)tone='alert';
+ if(f==='big'||f==='f'||f==='t5'||f==='w1')tone=v>0?'up':v<0?'dn':'dim';
  if(f==='mg'||f==='sold')tone=v>0?'alert':'dim';
  if(f==='broken')tone=x[f]?'dn':'dim';
  if(f==='weak')tone=x[f]?'alert':'dim';
@@ -29,11 +32,12 @@ function cell(x,[_,f,t,color]){
 function drawGrid(){
  const filter=$('filter').value,sort=$('sort').value,query=$('search').value.toUpperCase().trim().split(/[ ,，、]+/).filter(Boolean);
  shown=data.order.filter(k=>{
-  let r=rows[k];return (!query.length||query.some(q=>(k+r.name).toUpperCase().includes(q)))&&(!$('sector').value||r.cat===$('sector').value)&&({all:true,new:!!r.t,weak:r.broken>0,warn:r.warn>=90,short:r.short>=90,long:r.long>=95}[filter])
+  let r=rows[k];return (!query.length||query.some(q=>(k+r.name).toUpperCase().includes(q)))&&(!$('sector').value||r.cat===$('sector').value)&&({all:true,watch:r.watch,new:!!r.t,weak:r.broken>0,warn:r.warn>=90,short:r.short>=90,long:r.long>=95}[filter])
  });
- if(sort!=='rank')shown.sort((a,b)=>(rows[b][sort]??-1)-(rows[a][sort]??-1));
+ if(sort!=='rank')shown.sort((a,b)=>((rows[b][sort]??-1e9)-(rows[a][sort]??-1e9))||((rows[b].warn??-1)-(rows[a].warn??-1)));
  $('count').textContent='顯示 '+shown.length+' / 76 檔';
- $('grid').innerHTML=shown.length?'<table><thead><tr><th>12/18 收盤</th>'+shown.map(k=>'<th data-id="'+k+'"><button data-k="'+k+'">'+rows[k].name+'<small>'+k+'</small></button></th>').join('')+'</tr></thead><tbody>'+specs.map(s=>'<tr><td>'+s[0]+'</td>'+shown.map(k=>'<td data-id="'+k+'">'+cell(rows[k],s)+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'<p>　目前沒有符合條件的股票。</p>';
+ $('grid').innerHTML=shown.length?'<table><thead><tr><th scope="col">個股 · '+date(live.cut).slice(5)+'</th>'+specs.map(s=>'<th scope="col">'+s[0]+'</th>').join('')+'</tr></thead><tbody>'+shown.map(k=>'<tr data-id="'+k+'"><td><button data-k="'+k+'"><small>'+k+'</small>'+rows[k].name+'</button></td>'+specs.map(s=>'<td>'+cell(rows[k],s)+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'<p>　目前沒有符合條件的股票。</p>';
+ $('grid').scrollTop=0;
  $('csv').disabled=!shown.length;$('grid').scrollLeft=0;mark()
 }
 function mark(){document.querySelectorAll('[data-id]').forEach(e=>e.classList.toggle('sel',e.dataset.id===key))}
@@ -85,7 +89,7 @@ function windowData(){let a=[];for(let i=+$('cursor').min;i<=+$('cursor').max;i+
 function draw(){
  if(!points.length)return;
  let min=+$('cursor').min,max=+$('cursor').max,i=+$('cursor').value,m=+$('metric').value;
- let labels=['','個股 %','加權 %','RSI6','量比','外資 %','投信 %','融資 %','借賣 %','千張 pp'],ids=[1,5,7].includes(m)?[m,m+1]:[m];
+ let labels=['','個股 %','加權 %','RSI6','量比','外資 %','投信 %','融資 %','借賣 %','千張Δ4週 pp','借券 張','借賣 張','千張 %'],ids=[1,5,7,10].includes(m)?[m,m+1]:[m];
  let a=windowData(),r=series(i);
  $('key').innerHTML=ids.map((n,j)=>'<span class="'+(j?'orange':'teal')+'">● '+labels[n]+'</span>').join('　');
  svg(ids.map(n=>a.map(r=>r[n])),min,max,i,'plot');
@@ -93,8 +97,31 @@ function draw(){
 }
 function compare(){svg([prof['1'],prof['0']],-60,60,null,'compare')}
 async function init(){
- const [d,w,p]=await Promise.all(['snapshot.json','weekly.json','profile.json'].map(get));
- data=d;prof=p;rows=d.rows;for(let k of data.order)rows[k].w1=w[k];
+ const [d,p,b]=await Promise.all(['snapshot.json','profile.json','current.json'].map(get));
+ data=d;prof=p;live=b;
+ const apply=()=>{
+  rows={};
+  for(const k of d.order){
+   const {name,cat,hist,pending,file,testN,testWin,testMean}=d.rows[k];
+   rows[k]={name,cat,hist,pending,file,testN,testWin,testMean,...live.rows[k]};
+  }
+  $('stamp').textContent='台股研究　／　收盤 '+date(live.cut)+'　集保 '+date(live.weekly);
+  $('breadth').textContent=fmt(live.breadth)+'%';
+  $('tracking').textContent=Object.values(rows).filter(r=>r.watch).length+' 檔';
+  $('paper').textContent=live.forward.n+' 筆'+(live.forward.n?' · 筆均 '+fmt(live.forward.mean,3)+'%':'');
+  const days=(Date.now()-Date.parse(date(live.cut).replaceAll('/','-')+'T13:30:00+08:00'))/86400000;
+  const weeks=(Date.now()-Date.parse(date(live.weekly).replaceAll('/','-')+'T13:30:00+08:00'))/86400000;
+  $('status').textContent=live.count+' 檔有收盤價。'+(days>3.3?'收盤已超過三天，請核對休市與更新狀態。':'')+(weeks>9?'集保週報已超過九天。':'');
+ };
+ apply();
+ const remote='https://raw.githubusercontent.com/pc007ya/TAIEX-LeverageX2/main/signals/current.json';
+ if(location.hostname==='pc007ya.github.io'){
+  fetch(remote,{cache:'no-store',signal:AbortSignal.timeout(8500)}).then(r=>r.json()).then(q=>{
+   if(!/^\d{8}$/.test(q.cut)||!/^\d{8}$/.test(q.weekly)||!q.forward||!d.order.every(k=>q.rows[k]))throw Error('invalid');
+   if(q.cut>b.cut||(q.cut===b.cut&&q.weekly>=b.weekly)){live=q;apply();drawGrid()}
+   $('status').textContent+=' 已核對 GitHub 最新檔。';
+  }).catch(()=>{$('status').textContent+=' 無法核對最新檔，顯示站內備份。'})
+ }
  $('sector').innerHTML+=[...new Set(Object.values(rows).map(x=>x.cat))].map(c=>'<option>'+c+'</option>').join('');
  $('stock').innerHTML=data.order.map(k=>'<option value="'+k+'">'+k+' '+rows[k].name+'</option>').join('');
  $('perf').innerHTML='<table><thead><tr>'+['五日策略','筆數','勝率 %','平均淨利 %','中位 %','最差 %'].map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+d.performance.filter(r=>r[0]===2026&&(!r[2]||r[2]===d.chosen[r[1]])).map(r=>'<tr><td>'+(r[1]==='short'?'空方':'多方')+(r[2]?' ≥ '+r[2]:' 基準')+'</td>'+r.slice(3,8).map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
@@ -102,12 +129,21 @@ async function init(){
  $('prev').onclick=()=>$('grid').scrollBy({left:-Math.max(100,$('grid').clientWidth-140),behavior:'smooth'});
  $('next').onclick=()=>$('grid').scrollBy({left:Math.max(100,$('grid').clientWidth-140),behavior:'smooth'});
  $('grid').onclick=e=>{let el=e.target.closest('[data-id]');if(el)stock(el.dataset.id,true)};
- $('reset').onclick=()=>{$('search').value=$('sector').value='';$('filter').value='all';$('sort').value='warn';drawGrid()};
+ $('reset').onclick=()=>{$('search').value=$('sector').value='';$('filter').value='all';$('sort').value='watch';drawGrid()};
  $('stock').onchange=e=>stock(e.target.value);$('wave').onchange=changeWave;
  $('center').onclick=()=>{$('cursor').value=0;draw()};$('cursor').oninput=draw;$('metric').onchange=draw;
  $('plot').onpointermove=$('plot').onclick=e=>{if(!points.length)return;let r=$('plot').getBoundingClientRect(),lo=+$('cursor').min,hi=+$('cursor').max;$('cursor').value=Math.round(lo+(hi-lo)*(e.clientX-r.left-51)/(r.width-68));draw()};
- $('export').onclick=()=>save(key+'_'+wave[0],[['日序','日期','個股%','加權%','RSI6','量比','外資%','投信%','融資%','借賣%','千張pp'],...windowData().map((v,i)=>[i+(+$('cursor').min),...v.map(n=>n==null?null:+n.toFixed(4))])]);
- $('csv').onclick=()=>save('signals_20261218',[['代號','名稱',...specs.map(s=>s[0])],...shown.map(k=>[k,rows[k].name,...specs.map(s=>value(rows[k],s[1]))])]);
+ $('export').onclick=()=>save(key+'_'+wave[0],[['日序','日期','個股%','加權%','RSI6','量比','外資%','投信%','融資%','借賣%','千張Δ4週pp','借券張','借賣張','千張占比%'],...windowData().map((v,i)=>[i+(+$('cursor').min),...v.map(n=>n==null?null:+n.toFixed(4))])]);
+ $('csv').onclick=()=>save('signals_'+live.cut,[['代號','名稱',...specs.map(s=>s[0])],...shown.map(k=>[k,rows[k].name,...specs.map(s=>value(rows[k],s[1]))])]);
  window.onresize=()=>{draw();compare()};drawGrid();compare();await stock(key)
 }
 init().catch(e=>{$('count').textContent='資料載入失敗，請重新整理。';console.error(e)});
+$('results').innerHTML=[
+['V2 籌碼模型','3 / 6%',5,88,'53.4%','−1.521%','−10.30%'],
+['V3 弱市急漲','4 / 7%',3,110,'67.3%','−0.465%','−13.64%'],
+['V4 跨年篩選','10 / 7%',5,232,'42.7%','−0.864%','−16.56%'],
+['V5 反彈限價','8 / 6%',1,169,'43.2%','−0.536%','−6.81%'],
+['V3 ＋大戶減持','4 / 7%',3,62,'67.7%','−0.576%','−13.64%'],
+['V3 ＋兩項同時','4 / 7%',3,40,'70.0%','−0.214%','−13.64%'],
+['V6 ＋借賣增加','4 / 7%',3,60,'70.0%','−0.145%','−13.64%']
+].map(r=>'<tr>'+r.map((v,i)=>'<td>'+v+(i===2?' 日':'')+'</td>').join('')+'</tr>').join('');

@@ -1,0 +1,45 @@
+name: Signals after close
+on:
+  schedule:
+    - cron: '45 10 * * 1-5'
+    - cron: '15 14 * * 1-6'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['signals/*.py', 'signals/signals.js', '.github/workflows/signals-daily.yml']
+permissions:
+  contents: write
+concurrency:
+  group: market-data-writer
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install pandas==2.2.3 numpy==2.2.6 scikit-learn==1.8.0
+      - name: Check model, calendar and duplicate prevention
+        working-directory: signals
+        run: |
+          python -m unittest test_daily
+          node --test verify.mjs
+      - name: Refresh completed sessions only
+        working-directory: signals
+        run: python daily.py
+      - name: Publish verified files
+        run: |
+          git add -- signals/current.json signals/state.json signals/forward.csv
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Refresh Taiwan 76-stock signals and forward log'
+          git push origin HEAD:main
