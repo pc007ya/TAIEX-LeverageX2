@@ -1,6 +1,6 @@
 """Increment the close-only panel. Run from signals/. No broker integration."""
 from risk import *
-import v7
+import v7,v8
 import csv,io,time,os
 from datetime import datetime,timedelta
 from zoneinfo import ZoneInfo
@@ -87,6 +87,10 @@ def advance(s,d,idx,tables,ex):
  for k,row in fresh.items():
   s['bars'][k]=(s['bars'][k]+[row])[-85:]
   t=tables['P'][k]
+  try:pe=num(t[15])
+  except (ValueError,IndexError):pe=0
+  s['pe8'][k]={a:b for a,b in s['pe8'][k].items() if a>=s['bars'][k][0][0]}
+  if np.isfinite(pe) and pe>0:s['pe8'][k][d]=pe
   s['money'][k][d]=[int(num(t[4])),int(num(t[2]))]
   s['money'][k]={a:b for a,b in s['money'][k].items() if a>=s['bars'][k][0][0]}
  s['date']=d
@@ -168,9 +172,9 @@ def run():
  for d in sorted(dates):
   if s['date']<d<=today:
    advance(s,d,dates[d],*reports(d))
-   v7.update_minute(s,d);p=panel(s);track(s,p,log);v7.forward7(s,p)
+   v7.update_minute(s,d);p=panel(s);track(s,p,log);v7.forward7(s,p);v8.panel8(s,p,C,features)
  if not p:
-  v7.update_minute(s,s['date']);p=panel(s);track(s,p,log);v7.forward7(s,p)
+  v7.update_minute(s,s['date']);p=panel(s);track(s,p,log);v7.forward7(s,p);v8.panel8(s,p,C,features)
  print('verified V7 sessions',sum(bool(r.get('minute7')) for r in p['rows'].values()))
  print('close',p['cut'],'weekly',p['weekly'],'stocks',p['count'],'forward',p['forward'])
  if (pd.Timestamp(today)-pd.Timestamp(p['weekly'])).days>9:print('::warning::Stale weekly positions')

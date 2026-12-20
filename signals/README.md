@@ -2,6 +2,16 @@
 
 [76 檔盤後燈號](https://pc007ya.github.io/TAIEX-LeverageX2/signals/) · [最新收盤](current.json) · [前瞻模擬](forward.csv) · [更新紀錄](https://github.com/pc007ya/TAIEX-LeverageX2/actions/workflows/signals-daily.yml) · [籌碼覆蓋](coverage.csv)
 
+## V8 五條成本線與策略切換
+
+[策略比較與逐筆明細](https://pc007ya.github.io/TAIEX-LeverageX2/signals/v8.html)
+
+- 2023/12/19 至 2026/12/18 固定 76 檔共 54,150 股日，53,212 股日五線齊全，52,922 股日可評分。週線估值 20、日線 30、籌碼 30。日線至少 50 分且籌碼至少 14 分，再檢查 60 日乖離與成本轉弱。盤中另以 15 分 K 及 5 分 K 依序確認，缺資料不補零。
+- 成交金額按除權息調整後除以股數，計算當日、5、20、60 日與錨定均價。錨定點取近 60 日最近一次放量突破，否則取最大量收紅日。細節見 v8.py 與網頁規則。
+- 同股持倉不重疊。連續三年允許跨年，次日開盤進場，最長三日。雙分批一半停利 4%、停損 3.5%，另一半停利 8%、停損 7%。同出場費率下 V6 每筆 +0.055%、V7 日線候選 −0.434%、V8 日線 −1.147%。另保留年度切分與 15 分 K 同期組。標準費率與高成本情境沿用 V7。無實單串接。
+- 15 分 K 共 4,180 股日，自 2026/09/30 起，確認後 24 筆雙分批均 −1.686%。5 分 K 共 1,368 股日，自 11/25 起，這段期間未出現日線候選。正式雙週期績效缺樣本。
+- 在 signals 目錄執行 `python study8.py DAILY.csv PE.csv BARS`。DAILY 是含 cash 與 shares 的 V7 日線矩陣。PE 欄位為 k,date,pe，來源為證交所 MI_INDEX。BARS 讀取代號.15 與代號.5 的 MoneyDJ 分 K。歷史初始化應在截止日狀態副本執行，勿覆蓋之後的前瞻觀測。日常由 daily.py 只查候選日分 K，V7 只查觸漲停日的 1 分 K。圖表與回測固定研究期間。
+
 ## V7 公開分鐘資料與分批出場
 
 [開板、回測與逐檔缺口](https://pc007ya.github.io/TAIEX-LeverageX2/signals/v7.html)

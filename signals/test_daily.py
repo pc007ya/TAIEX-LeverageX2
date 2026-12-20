@@ -59,3 +59,38 @@ class TestV7(unittest.TestCase):
   self.assertEqual(a['results']['CHIP_SPLIT']['']['n'],45)
   self.assertEqual(a['results']['V7'][''],{'n':0})
   self.assertEqual((a['verified'],a['missingMature']),(228,46))
+
+class TestV8(unittest.TestCase):
+ def test_compare8(self):
+  r=read('v8-study.json')['res']
+  for period,file in [('full','full'),('','aligned')]:
+   for mode in ['single','take','split']:
+    x=pd.read_csv('v8-'+file+'-'+mode+'.csv')
+    for model,t in r.items():
+     q=x[x.model==model];v=t[mode][period]
+     self.assertEqual(len(q),v['n'])
+     if len(q):
+      self.assertAlmostEqual(q.net.mean(),v['mean'],4)
+      self.assertLess((q.net-(q.net1+q.net2)/2).abs().max(),.00001)
+      self.assertTrue((q.stress<q.net).all())
+      self.assertTrue((q.date<q.entry).all())
+      self.assertTrue((q.groupby('k').exit.shift().fillna(0)<=q.date).all())
+  self.assertEqual(r['base']['single']['']['n'],153)
+  self.assertEqual(r['probe']['split']['']['n'],45)
+  self.assertEqual(r['daily8']['split']['full']['n'],993)
+  self.assertEqual(r['both']['split']['full'],{'n':0})
+ def test_causal8(self):
+  s=read('state.json');k='2395'
+  x=features(pd.DataFrame(s['bars'][k],columns=C).assign(k=k))
+  x['pe']=x.date.map(s['pe8'][k]);x['cash']=[s['money'][k][a][0] for a in x.date];x['shares']=[s['money'][k][a][1] for a in x.date]
+  out=v8.features8(x)
+  pd.testing.assert_frame_equal(out.iloc[:80],v8.features8(x.iloc[:80]))
+  self.assertAlmostEqual(out.vw5.iloc[-1],x.cash.tail(5).sum()/x.shares.tail(5).sum())
+  self.assertTrue((out.anchorDay.dropna()<=x.date.loc[out.anchorDay.notna()]).all())
+ def test_intraday8(self):
+  q=[(i,100,100,100,100,1) for i in range(0,270,5)]
+  q[-3:]=[(255,95,96,94,95,1),(260,96,100,96,98,1),(265,98,98,97,97,1)]
+  self.assertTrue(v8.intraday(q,5,[100,100,94,97]))
+  with self.assertRaises(ValueError):v8.intraday(q[:-1],5,[100,100,94,98])
+  q[-1]=(265,98,101,98,101,1)
+  self.assertFalse(v8.intraday(q,5,[100,101,94,101]))

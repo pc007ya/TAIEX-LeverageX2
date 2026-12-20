@@ -107,7 +107,10 @@ def livebar(k):
     except Exception:return k,{}
 def update_minute(s,day):
     # Aggregate observations only, keep the historical backtest frozen.
-    todo=[k for k,x in s['bars'].items() if x[-1][0]==day and day not in s['minutes'][k]]
+    todo=[k for k,x in s['bars'].items() if x[-1][0]==day and day not in s['minutes'][k]
+          and x[-1][11]==1 and x[-1][2]==cap(x[-2][4])]
+    for k,b in s['bars'].items():
+        s['minutes'][k]={dt:obs for dt,obs in s['minutes'][k].items() if dt>=b[-20][0]}
     def apply(pair):
         k,book=pair
         b=s['bars'][k]
