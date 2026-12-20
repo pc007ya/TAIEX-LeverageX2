@@ -1,7 +1,7 @@
-<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>多空訊號｜台股 76 檔</title><link href="signals.css?v=7" rel="stylesheet"><script src="signals.js?v=6" defer></script><script src="calculator.js" defer></script></head>
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>多空訊號｜台股 76 檔</title><link href="signals.css?v=7" rel="stylesheet"><script src="signals.js?v=6" defer></script><script src="calculator.js" defer></script><script src="report-data.js" defer></script></head>
 <body><main>
 <nav aria-label="工具分頁"><a href="../">台股面板</a><a href="../tracking/">累積報酬</a><a href="../positioning/">外資與 ETF</a><a href="../crossmarket/">跨市場與估值</a><a href="../rotation/">資金輪動</a><a href="./" aria-current="page">多空訊號</a></nav>
-<header><div class="bar"><div><small id="stamp">台股研究　／　讀取盤後資料…</small><h1>多空訊號</h1></div><a class="action" href="https://github.com/pc007ya/TAIEX-LeverageX2/blob/main/signals/README.md">多空訊號邏輯、權重與資料範圍 ↗</a></div>
+<header><div class="bar"><div><small id="stamp">台股研究　／　讀取盤後資料…</small><h1>多空訊號</h1></div><a class="action" href="method.html">多空訊號邏輯、權重與資料範圍 →</a></div>
 <div class="stats"><div>站上月線比率<strong id="breadth">—</strong></div><div>V6 符合觀察條件<strong id="tracking">—</strong></div><div>前瞻模擬已平倉<strong id="paper">—</strong></div><div>實單訊號<strong>停用</strong></div></div>
 <p>V6 在 2026 年模擬 60 筆，勝率 70%，扣成本每筆平均 −0.145%。仍未通過獲利檢驗。<a href="#backtest">查看停利停損與成本 ↓</a></p>
 <small id="status"></small> <small>台北平日 18:45 排程，週一至六 22:15 補抓。以顯示日期為準。</small></header>
@@ -12,7 +12,7 @@
 <p>每列一檔，左右滑動看指標，點股名看波峰。V6 觀察條件為站上月線占比低於 50%、個股五日漲逾 15%、借券賣出餘額五日增加，且大戶四週差等必要資料齊全。僅 V3 表示符合前兩項及基礎資料條件。<br>預警與空方限收盤距 20 日高點 8% 內。預警看未來 1 至 5 日是否出現急跌前的波峰，V1 多空分數看次日開盤至第五日收盤的獲利可能性，兩者可能同時亮燈。</p>
 <details><summary>如何讀燈號</summary><p>分位不代表勝率。V2 依含籌碼的五日淨報酬模型排名，未套用次日開盤條件。大戶欄列最新公告，模型採交易日前已結算並可取得的週報。借券包含未賣出的券，借賣只計已賣出。黃燈預警 ≥90 分位，多方 ≥95，空方 ≥90。法人採五日累計張數，融資與借券賣出採五日餘額變動張數。大戶為逾千張持股占比的單週變化，單位為百分點。指標燈提供方向，沒有再加權。收破兩線指最新收盤同時低於最近六日內最後一次創高日低點與最新五日線。</p></details></section>
 <section id="backtest"><div class="bar"><h2>放空回測 · 2026 年</h2><a href="friction.csv" download>成本敏感度 CSV</a></div>
-<p>比較每筆空單的成本後報酬。停利、停損均從成交價計算。跳空按開盤，盤中同觸先停損。年度內可能同日多檔，不能將單筆報酬相加當作組合報酬。</p>
+<p>比較每筆空單的成本後報酬。停利、停損均從成交價計算。跳空越過門檻按開盤回補，盤中同觸先停損。<a href="method.html#exits">停利停損與跳空案例</a> 年度內可能同日多檔，不能將單筆報酬相加當作組合報酬。</p>
 <div class="scroll"><table><thead><tr><th>策略</th><th>停利 / 停損</th><th>最長持有</th><th>筆數</th><th>勝率</th><th>筆均淨報酬</th><th>最差一筆</th></tr></thead><tbody id="results"></tbody></table></div>
 <div id="calc"><div class="bar"><h3>V6 停利停損與費率試算</h3><a href="exit-sensitivity.csv" download>100 組出場比較 CSV</a></div>
 <p>固定 V6 進場條件，選擇下面的出場方式和實際費率。另計賣出稅 0.3%。100 組中有 4 組在原費率下通過 2024、2025 兩年獲利檢查，沒有一組連續三年為正。</p>
@@ -28,7 +28,7 @@
 <tr><td>高成本壓力</td><td>0.20%</td><td>10%</td><td>−0.384%</td><td>−2.675% ～ +0.380%</td></tr>
 </tbody></table></div>
 <p>原手續費單邊 0.1425%，另計賣出稅 0.3%。低成本情境仍有虧損可能。前瞻紀錄只模擬 V6，沒有串接券商。</p>
-<div class="controls"><a href="https://github.com/pc007ya/TAIEX-LeverageX2/blob/main/signals/forward.csv">前瞻紀錄 ↗</a><a href="chips-trades.csv" download>逐筆交易 CSV</a><a href="coverage.csv" download>籌碼完整度 CSV</a><a href="https://github.com/pc007ya/TAIEX-LeverageX2/actions/workflows/signals-daily.yml">更新紀錄 ↗</a></div></section>
+<div class="controls"><a href="forward.csv" download>前瞻紀錄 CSV</a><a href="chips-trades.csv" download>逐筆交易 CSV</a><a href="coverage.csv" download>籌碼完整度 CSV</a><a href="method.html#updates">更新紀錄</a></div></section>
 <section id="review"><small>固定回測期間　2023/12/19 至 2026/12/18　·　1,224 波</small><div class="bar"><h2 id="title">逐波回看</h2><div class="controls"><select id="stock" aria-label="個股"></select><select id="wave" aria-label="波峰日期"></select></div></div><div id="readout"></div>
 <div class="bar"><div class="controls"><select id="metric" aria-label="走勢指標"><option value="1">個股與加權報酬 %</option><option value="3">RSI6</option><option value="4">量比</option><option value="5">外資與投信 %</option><option value="7">融資與借賣 %</option><option value="9">千張持股四週變化 pp</option><option value="10">借券與借賣餘額 張</option><option value="12">千張持股占比 %</option></select><button id="center">回到高點</button><button id="export">下載逐日 CSV</button></div><div id="key"></div></div>
 <div id="plot"></div><input type="range" id="cursor" aria-label="前後交易日" min="-60" max="60" value="0"><div id="day" aria-live="polite"></div>
@@ -37,5 +37,5 @@
 <p>逐日還原報酬中位數。T−1 的 RSI6 中位數為 76.55 與 71.86，外資五日淨買占量為 4.99% 與 8.33%。高點後 20 日的股價相對 T 收盤變動為 −8.24% 與 −2.99%。兩組由後續路徑區分，僅供事後比較。</p>
 <h2>V1 · 2026 年分開檢驗</h2><div id="perf" class="scroll"></div><p>預警共 2,379 個股日，其中 698 個命中，逐日精確率 29.34%。按波峰計，339 波急跌中有 283 波在前五日亮過燈。訊號可在同一波重複出現，兩種比率的分母不同。</p>
 <p>樣本自 2023/12/19 至 2026/12/18，固定期末選股有存活偏差。2025 選門檻，2026 為 V1 保留測試。每筆假設交易與滑價合計 0.785%，空單另加年化 3% 借券成本。未驗證逐筆券源及成交限制。</p>
-<div class="controls"><a href="README.md" download>分析 MD</a><a href="waves.csv" download>逐波 CSV</a><a href="trades.csv" download>模擬交易 CSV</a><a href="https://github.com/pc007ya/TAIEX-LeverageX2/tree/main/signals">模型與資料 ↗</a></div></section>
+<div class="controls"><a href="method.html">完整分析</a><a href="waves.csv" download>逐波 CSV</a><a href="trades.csv" download>模擬交易 CSV</a><a href="method.html#weights">模型權重</a></div></section>
 </main></body></html>

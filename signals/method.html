@@ -1,0 +1,2485 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>多空訊號邏輯、權重與資料範圍｜台股 76 檔</title><link rel="stylesheet" href="method.css"><script defer src="report-data.js"></script></head>
+<body id="top"><header class="top"><div class="wrap bar"><a href="./">← 返回多空訊號</a><a href="#contents" id="jump">章節目錄</a><a href="./#calc">費率試算</a><button id="print">列印 / PDF</button></div></header>
+<main class="wrap"><div class="hero"><small>台股 76 檔　／　研究期間 2023.12.19 – 2026.12.18</small><h1>多空訊號邏輯、權重與資料範圍</h1><p>V6 追蹤弱市中急漲、借賣增加的股票。2026 年 60 筆模擬空單，勝率 70%，扣成本後平均每筆 −0.145%。目前僅做前瞻觀察。</p><div class="actions"><a href="#exits">停利停損與跳空案例</a><a href="#weights">模型權重</a><a href="#scope">資料範圍</a><a href="#stocks">查個股</a></div></div>
+<div class="layout"><nav id="contents" aria-label="章節目錄"><b>V6　現行研究</b><a href="#summary">版本比較</a><a href="#exits">停利停損與跳空</a><a href="#rules">進場規則</a><a href="#costs">交易成本</a><a href="#sensitivity">出場敏感度</a><a href="#data">籌碼資料</a><a href="#updates">更新紀錄</a><b>V1　原始研究</b><a href="#archive">第一版摘要</a><a href="#scope">資料範圍</a><a href="#peaks">波峰前後60日</a><a href="#alerts">高點預警</a><a href="#weights">模型權重與燈號</a><a href="#performance">可交易性</a><a href="#shorts">空方檢查</a><a href="#stocks">76檔明細</a><a href="#files">檔案與重算</a></nav><article><section id="summary"><h2>V6 結論與實際限制</h2><p><strong>只追蹤，不發實單訊號。</strong> 固定 76 檔，歷史研究截止 2026-12-18。V6 於 2024–26 共 153 筆，等名目逐筆勝率 67.97%，平均淨報酬 +0.088%。其中 2024 和 2026 均虧，獲利集中 2025。多輪篩選已看過 2026，不可視為獨立的樣本外獲利證據。每筆等權與組合報酬不同，同一天可能同時持有多檔。未計保證金占用、流動性衝擊、可借張數、平盤下限制、被召回與特定券商最低費用。</p>
+<div class="scroller" role="region" aria-label="V6 結論與實際限制表格" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>版本與觸發方式</th>
+<th>停利 / 停損</th>
+<th>上限</th>
+<th>2026 筆數</th>
+<th>淨勝率</th>
+<th>筆均淨報酬</th>
+<th>最差</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="trades.csv" download="">V1 空方分位 ≥90</a></td>
+<td>固定收盤</td>
+<td>5 日</td>
+<td>800</td>
+<td>51.12%</td>
+<td>−0.81%</td>
+<td>見下方 V1</td>
+</tr>
+<tr class="even">
+<td><a href="risk-trades.csv" download="">V2 Ridge</a></td>
+<td>3% / 6%</td>
+<td>5 日</td>
+<td>88</td>
+<td>53.41%</td>
+<td>−1.521%</td>
+<td>−10.30%</td>
+</tr>
+<tr class="odd">
+<td><a href="regime-trades.csv" download="">V3 弱市急漲</a></td>
+<td>4% / 7%</td>
+<td>3 日</td>
+<td>110</td>
+<td>67.27%</td>
+<td>−0.465%</td>
+<td>−13.64%</td>
+</tr>
+<tr class="even">
+<td><a href="guard-trades.csv" download="">V4 兩年均正</a></td>
+<td>10% / 7%</td>
+<td>5 日</td>
+<td>232</td>
+<td>42.67%</td>
+<td>−0.864%</td>
+<td>−16.56%</td>
+</tr>
+<tr class="odd">
+<td><a href="limit-trades.csv" download="">V5 限價反彈</a></td>
+<td>8% / 6%</td>
+<td>1 日</td>
+<td>169</td>
+<td>43.20%</td>
+<td>−0.536%</td>
+<td>−6.81%</td>
+</tr>
+<tr class="even">
+<td>V3 加千張占比四週下降</td>
+<td>4% / 7%</td>
+<td>3 日</td>
+<td>62</td>
+<td>67.74%</td>
+<td>−0.576%</td>
+<td>−13.64%</td>
+</tr>
+<tr class="odd">
+<td>V3 加借賣增加且千張占比下降</td>
+<td>4% / 7%</td>
+<td>3 日</td>
+<td>40</td>
+<td>70.00%</td>
+<td>−0.214%</td>
+<td>−13.64%</td>
+</tr>
+<tr class="even">
+<td><a href="chips-trades.csv" download="">V6 只加借賣增加</a></td>
+<td>4% / 7%</td>
+<td>3 日</td>
+<td>60</td>
+<td>70.00%</td>
+<td>−0.145%</td>
+<td>−13.64%</td>
+</tr>
+</tbody>
+</table></div>
+<p>V3 勝單平均 +3.26%，敗單平均 −8.11%，12 次跳空停損平均 −10.35%。V6 剩下 41 次停利、10 次停損、5 次跳空停損、4 次到期。停損 7% 不能限制實際最大損失。2026 年 V6 的 60 筆只落在 23 個進場日、6 個月份。</p>
+</section><section id="exits"><h2>V6 停利、停損與跳空回補</h2><p class="note"><strong>只有價格觸及門檻才出場。</strong> 以放空成交價 100 元為例，停利價 96 元、停損價 107 元。隔天開在 104 元，部位仍在。若開在 110 元，回測按 110 元回補，價差虧損 10%，另計成本。</p>
+<ol><li><strong>進場。</strong> 站上月線的個股占比低於 50%、個股五日漲逾 15%、借券賣出餘額五日增加且必要資料齊全，次一交易日按開盤價模擬放空。當天算第 1 日，門檻固定以實際模擬進場價為基準。</li>
+<li><strong>先看開盤。</strong> 隔日開盤達進場價的 107% 或以上，按開盤停損。開盤跌至 96% 或以下，按開盤停利。進場前的跳空不會觸發持倉停損。</li>
+<li><strong>再看盤中。</strong> 最高價觸及 +7% 就按停損價回補，最低價觸及 −4% 就按停利價回補。日線若同時碰到兩條線，無法還原先後，採較保守的停損優先。</li>
+<li><strong>到期。</strong> 前述條件都沒觸發，第 3 個交易日收盤回補。前瞻模擬遇一價無法回補的交易日，延至可交易日。</li></ol>
+<p>設定停損的目的在於減少價格繼續上漲造成的損失。7% 是觸發門檻，跳空、漲停或流動性不足都可能讓實際虧損更大。日線回測假設能按開盤成交，未驗證開盤委託順位。這組參數沿用 V3，V6 沒有用 RSI 或法人轉買做出場條件。</p>
+<h3>如果跳空越過停損，等收盤會比較好嗎？</h3>
+<p>2026 年 V6 共有 5 筆跳空停損。開盤回補平均 −9.54%，改到當天收盤為 −9.34%，直接等到第 3 日收盤為 −9.06%。其中 3 筆等到當天收盤反而賠更多。擴大到 2024–2026 年共 7 筆，開盤回補平均 −9.46%，當天收盤 −10.08%，第 3 日收盤 −9.36%。聯茂若等到第 3 日，損失擴大至 20.80%。</p>
+<p class="muted">表內皆為扣成本後的模擬淨報酬。只比較原本跳空觸發的 5 筆，延後方案固定在指定收盤回補，中間不另設出場。未重排後續交易，樣本不足以判斷最佳策略。</p>
+<div class="scroller" role="region" aria-label="V6 停利、停損與跳空回補表格" tabindex="0"><table><thead><tr><th>個股</th><th>跳空日</th><th>進場價</th><th>停損門檻</th><th>開盤價</th><th>開盤回補</th><th>當日收盤</th><th>第 3 日收盤</th></tr></thead><tbody><tr><td>6213 聯茂</td><td>04/08</td><td>180.5</td><td>193.135</td><td>194</td><td>-8.30%</td><td>-9.96%</td><td>-20.80%</td></tr><tr><td>3661 世芯-KY</td><td>11/18</td><td>3,530</td><td>3,777.1</td><td>3,795</td><td>-8.33%</td><td>-12.73%</td><td>-2.80%</td></tr><tr><td>2383 台光電</td><td>12/01</td><td>3,865</td><td>4,135.55</td><td>4,360</td><td>-13.64%</td><td>-8.19%</td><td>-8.98%</td></tr><tr><td>3037 欣興</td><td>12/01</td><td>710</td><td>759.7</td><td>769</td><td>-9.13%</td><td>-10.83%</td><td>-7.73%</td></tr><tr><td>6526 達發</td><td>12/02</td><td>669</td><td>715.83</td><td>719</td><td>-8.30%</td><td>-5.01%</td><td>-5.01%</td></tr></tbody></table></div><p><a href="gap-review.csv" download>下載三年 7 筆跳空案例 CSV</a>　<a href="./#calc">試算不同停利、停損與費率</a></p></section><section id="rules"><h2>固定規則、逐項比較</h2><ul>
+<li>V2 以 V1 的 21 項加借賣五日變化占量、千張四週與單週百分點差、單日報酬、五日創高次數、RSI6 超出 70 部分、弱收程度乘量比。標準化後截在 ±3，Ridge 懲罰為訓練筆數的 0.1 倍，目標為裁切在 ±12% 的五日空方淨報酬。以 2025 驗證 <a href="grid.csv" download="">162 組</a>，最少 80 筆、40 進場日、9 個月且分位大於零。目標為 0.5 × 逐月等權均值 + 0.5 × 逐筆均值 + 0.025 × (勝率百分數 − 50)。選 ≥90 分位且次日開高 ≥1.5%，依開盤價成交是理想化假設。用至 2025-12-09 的 21,230 筆重訓，保留 15 交易日標籤緩衝。<a href="risk.json" download="">完整權重與參數</a>。同進場缺口與出場規則不加分位為 1,498 筆、−1.306%，模型沒有改善。</li>
+<li>V3 交叉大盤月線、廣度、大盤五日報酬三種弱勢與個股五日乖離、五日急漲、月乖離三種強勢，再乘 18 組停利停損與期限。<a href="regimes.csv" download="">162 組逐年</a>。2024、2025 各至少 30 筆、20 日、5 個月，目標為 0.6 × 較差年度均值 + 0.4 × 兩年均值 + 0.025 × (較低勝率百分數 − 50)。選出站上月線比例低於 50% 且個股五日報酬超過 15%。V4 在同一組合限定兩年淨利都正，只剩廣度低於 50%、五日乖離超過 6%，兩年筆均 +0.128%、+0.049%。</li>
+<li>V5 保留九種環境，次日按前收上方 3% 或 6% 掛賣，最高須穿越，單一價不建倉，若開盤更高按開盤。盤中才觸發則當天只以收盤確認停利，全日最高測停損，偏保守。<a href="limits.csv" download="">144 組</a> 採 V3 最少樣本，最大化較差年度平均，選廣度低於 50%、五日乖離超過 6%、掛高 3%。</li>
+<li>V6 以 V3 加上「借券賣出餘額高於五個交易日前」。各條件同時成立才列觀察，沒有額外加權。要求 V1 特徵、借賣增減及千張四週變化齊全，千張方向不設限。V3 至 V6 不使用事後才知的波峰，也不要求 V1 預警燈。比較籌碼時，缺資料的股日一律從對照和試驗排除，故 2025 對照 90 筆、原始 V3 有 94 筆。<a href="chips.csv" download="">全部比較</a> 及 <a href="chips-trades.csv" download="">逐筆交易</a> 的 borrow 為 V6，sell 為千張占比下降，both 同時符合，either 任一，intraday 為當日到期。各組重複的交易不能合計。</li>
+</ul>
+</section><section id="costs"><h2>進出場與損益</h2><p>盤後產生候選，V3、V4、V6 次交易日開盤放空，停利價為成交價乘 (1 − 停利率)，停損價為成交價乘 (1 + 停損率)，進場日算首日。隔日跳空越過任一價位按開盤，盤中兩者都觸及先算停損，期限到按收盤。每股不重疊，出場日盤後可再發訊號。各年度保留五日完整路徑，年末不跨年。V2–V6 採還原價格比例，歷史一價日另記 flat，未保證買得到回補。2026 年 V6 一價筆數為零。</p>
+<p>令 R 為還原回補價除以還原進場價，D 為含進出場的曆日。每筆淨報酬百分數 = 100 × (1 − R) − 0.3 − (0.1425 + 0.1) × (1 + R) − 3 × D / 365。賣出稅、手續費、雙邊滑價、年借券費均為研究假設。勝率按淨報酬嚴格大於零計。<a href="friction.csv" download="">費率及壓力試算</a> 以交易月份成組、有放回重抽 5,000 次，95% 區間不含選模不確定性，僅少數月份，不能當保證。</p>
+<div class="scroller" role="region" aria-label="進出場與損益表格" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>V6 費率</th>
+<th>2024 筆均</th>
+<th>2025 筆均</th>
+<th>2026 筆均</th>
+<th>2026 月分組 95% 區間</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>原費率</td>
+<td>−0.184%</td>
+<td>+0.495%</td>
+<td>−0.145%</td>
+<td>−2.433% ～ +0.619%</td>
+</tr>
+<tr class="even">
+<td>手續費五折</td>
+<td>−0.042%</td>
+<td>+0.636%</td>
+<td>−0.003%</td>
+<td>−2.289% ～ +0.760%</td>
+</tr>
+<tr class="odd">
+<td>五折且單邊滑價 0.05%</td>
+<td>+0.058%</td>
+<td>+0.736%</td>
+<td>+0.096%</td>
+<td>−2.189% ～ +0.860%</td>
+</tr>
+<tr class="even">
+<td>原手續費、單邊滑價 0.2%、年借券費 10%</td>
+<td>−0.431%</td>
+<td>+0.227%</td>
+<td>−0.384%</td>
+<td>−2.675% ～ +0.380%</td>
+</tr>
+</tbody>
+</table></div>
+<p>原費率下，2026 平均毛利 0.655%，成本 0.800%。降低費用只作情境比較，尚未證實能取得低成本成交。後續按原費率記錄新樣本，先看淨報酬、月分組區間及高成本下是否仍為正，再看勝率。沒有自動下單或自動啟用。</p>
+</section><section id="sensitivity"><h2>V6 出場敏感度</h2><p>固定 V6 訊號，交叉停利 3、4、5、7、10%，停損 2、3、4、5、7%，上限 1、2、3、5 日。<a href="exit-sensitivity.csv" download="">100 組逐年明細</a> 中，原費率下 4 組在 2024 與 2025 都為正，連同 2026 計算則為 0 組。高成本下前兩年皆正也有 0 組。僅用前兩年最大化較差年度壓力淨利，得到 4% / 5% / 3 日，2026 按原費率 63 筆、勝率 61.90%、筆均 −0.529%。保留原 V6 作前瞻觀察。以 exits.py 接增補後 CSV 重算，exit-paths.json 每筆僅存毛利百分數及曆日，網頁依輸入即時計費。試算不影響前瞻規則。</p>
+</section><section id="data"><h2>補齊籌碼與更新方式</h2><ul>
+<li>54,150 筆中，<a href="https://www.twse.com.tw/zh/trading/lending/twt72u.html">借券餘額</a> 53,562 筆，<a href="https://www.twse.com.tw/zh/trading/margin/twt93u.html">已借券賣出餘額</a> 53,643 筆。前者包含未賣出，兩者不可加總。以證交所中英文表、CSV 與 FinMind TaiwanDailyShortSaleBalances 核對。歷史圖表有限使用次一交易日報表的前日餘額回補，模型排除這類回補，借賣模型餘額原有 53,639 筆，五日變動量比可用 53,605 筆。借券總額只作觀察。重疊 44,343 筆借賣無相差逾 0.01 張。空缺保留，未當零。</li>
+<li><a href="https://norway.twsthr.info/StockHolders.aspx?stock=2395">歷史千張週報</a> 與 <a href="https://opendata.tdcc.com.tw/getOD.ashx?id=1-5">集保原始表</a> 第 15 級比對。持股占比可用 54,140 筆、四週差 54,124 筆。千張帳戶不等於董監或單一主力。歷史週報延後一個交易日，無逐週首次公告時間。盤後模型要求週資料日早於交易日，且抓取時已看到，超過 12 天停用該項。面板大戶欄另列最新公告。週差為百分點，不是張數變動率。</li>
+<li><a href="chips-profile.csv" download="">補齊後兩組逐日中位數及有效筆數</a> 以 group 1 表急跌、0 表其餘。T−1 借賣五日增量占成交量分別為 −0.046%、−0.526%，千張占比四週變化分別 +0.20、+0.12 個百分點。「大戶先跑」並非必要條件。圖表與逐日匯出已更新，原 V1 表格留存以便稽核。</li>
+<li><a href="#updates">盤後排程</a> 採台北週一至五 18:45、週一至六 22:15，依證交所 FMTQIK 交易日補抓 MI_INDEX、T86、MI_MARGN、TWT72U、TWT93U、TWT49U。排程可能延遲。以資料日期為準，證交所資料失敗保留上次版本，週報失敗標警示。滾動 85 筆計算，V1/V2 用訓練分布 1,001 個分位插值，與原始排名可能有微差。歷史取整張，更新按股數換算張。每日不重訓、不改動歷史回測。異常公司行動需人工核對。</li>
+<li><a href="forward.csv" download="">前瞻追蹤</a> 由 12/18 收盤起記錄 V6 候選，次交易日才有進場價。WAIT 待開盤、OPEN 模擬中、NO_FILL 一價未成交、NONE 當日無新增，TP、SL、GAP 與 TIME 為出場原因。前瞻遇一價無法回補則延至可交易日。補抓日並非即時發訊，回補不能當作真實成交。</li>
+<li>重算用下方 V1 欄位並加入延後的 w1 及 pct，依序執行 risk.py、regime.py、guard.py、limit.py、chips.py，各接增補後 CSV 路徑，再跑 friction.py。seed.py 另接週資料 (k,when,pct)、交易所餘額 (k,date,loan,sold)，只供初始化，會重設前瞻紀錄。daily.py 用於例行增量。原始全量行情需自行依來源取得。</li>
+</ul>
+</section><section id="updates"><h2>盤後更新紀錄</h2><p>台北時間週一至週五 18:45 更新、週一至週六 22:15 補抓。下列為最近五次工作執行時間。休市或資料未變時，成功執行也可能沿用上一交易日。最新交易日請看<a href="./">盤後面板</a>。</p><ul id="runs" aria-live="polite"><li>讀取中…</li></ul><a href="forward.csv" download>下載前瞻紀錄 CSV</a></section><section id="archive"><h2>V1 原始研究存檔</h2><p><a href="./">開啟個股燈號</a> · <a href="waves.csv" download="">每波高點 CSV</a> · <a href="trades.csv" download="">進出場紀錄 CSV</a> · <a href="snapshot.json" download="">模型與參數</a></p>
+<p><strong>資料日 2026-12-18，固定研究快照。</strong> 研究重點是分開檢驗提前預警與交易。2026 年相同近高區條件下，篩選使五日空單勝率由 45.32% 變為 51.12%，平均淨報酬由 -1.48% 變為 -0.81%。平均仍為負，空方燈號僅供觀察。2025 年調參期的篩選也未改善平均淨報酬，沒有跨年穩定證據。</p>
+</section><section id="scope"><h2>一、範圍與價格處理</h2><ul>
+<li>固定採 2026-12-18 上市市值前百，以證交所發行股數乘收盤價排序，排除金融、中租與近 60 日年化波動低於 30% 者。沿用既有 76 檔，未按歷年成分重建。選股存在期末存活偏差及波動篩選偏差，無法當成當時可投資的全市場績效。</li>
+<li>2023-12-19 至 2026-12-18 共 727 個大盤交易日，54,150 筆股票日線。從 2023-08-01 取得暖機資料共 61,098 筆。停牌與未上市日不補值，日序按各股實際交易日。上市前資料不倒填。</li>
+<li>價格以除權息前收盤除以參考價連乘，休市順延下一交易日。國巨 2025-08-25 一拆四、康霈 2025-07-21 一拆十，群創 2024-08-26 減資以 (14.55−1.2)/0.88 銜接。上述變更與緯穎 2026-09-02 大幅除權後，量比暫停 20 日，五日籌碼變動暫停 5 日。調整價比率是近似總報酬，未模擬每次權息的實際補償。</li>
+<li>來源為 <a href="https://fubon-ebrokerdj.fbs.com.tw/z/BCD/czkc1.djbcd?a=2330&amp;b=D&amp;c=1000">富邦證券行情</a> 的日開高低收、成交張、融資融券和三類法人整張資料。<a href="https://www.twse.com.tw/zh/trading/historical/mi-index.html">證交所收盤行情</a> 在含暖機 594 日的 44,224 筆重疊期四價一致。12/18 另核對 76 檔融資、外資、投信與交易所，整張取整有差異。大盤為 <a href="https://finmind.github.io/tutor/TaiwanMarket/Technical/">FinMind</a> 的 TAIEX 價格指數。<a href="https://www.twse.com.tw/rwd/zh/exRight/TWT49U?startDate=20240101&amp;endDate=20241231&amp;response=json">除權息</a>。</li>
+<li><a href="https://www.twse.com.tw/zh/trading/margin/twt93u.html">借券賣出餘額</a> 來自證交所近 61 日及 <a href="https://finmind.github.io/tutor/TaiwanMarket/Chip/">FinMind</a> 可用的 43 檔長期資料。集保逾千張以 <a href="https://cyclesinvest.com/tdcc_holders.php?stock=2395">歷史週資料</a> 自 2025-07-18 起算四週差，延後一個交易日，期末對照 <a href="https://www.tdcc.com.tw/portal/zh/smWeb/qryStock">集保</a>。兩項只列於剖面，各期樣本不一，未投入訓練。融券與借券賣出分開。康霈借賣資料不足，當前燈號留空。</li>
+</ul>
+</section><section id="peaks"><h2>二、每一波的定義與交叉分析</h2><p>盤中高點嚴格超過之前 20 日最高，且後十日沒有更高價，才記為波峰 T。後十日任一收盤低於或等於 T 盤中高價的 90% 即標「急跌」。其餘波峰可能晚於十日才修正。這個定義排除未創 20 日新高的次級反彈。後十日未走完者一律不列確認樣本。</p>
+<p>共 1224 波，771 波急跌。1139 波具有完整 121 日，包含 699 波急跌。另有 5 波前段不足、80 波後段不足，保留實際觀察值，排除於組間中位數比較。時間窗可能重疊，同日多股受共同行情影響。</p>
+<p>表內為完整窗口的逐項中位數。股價以 T <strong>收盤</strong> 歸零，負日為該日前價格相對 T 的差異。超額為個股減加權同一基準報酬。外資、投信是五日淨買張數除五日成交張數，融資、借賣是五日餘額變動除五日成交張數，均為 %。千張採四週占比增減百分點。借賣及千張的 N 為各列可用筆數。</p>
+<div class="scroller" role="region" aria-label="二、每一波的定義與交叉分析表格" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>組別</th>
+<th>日</th>
+<th>股價%</th>
+<th>超額pp</th>
+<th>RSI6</th>
+<th>量比</th>
+<th>乖離5%</th>
+<th>外資</th>
+<th>投信</th>
+<th>融資</th>
+<th>借賣</th>
+<th>千張4週pp</th>
+<th>借賣N</th>
+<th>千張N</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>急跌</td>
+<td>-60</td>
+<td>-21.98</td>
+<td>-10.76</td>
+<td>52.81</td>
+<td>0.89</td>
+<td>0.02</td>
+<td>-0.11</td>
+<td>-0.01</td>
+<td>-0.21</td>
+<td>0.41</td>
+<td>0.03</td>
+<td>354</td>
+<td>300</td>
+</tr>
+<tr class="even">
+<td>急跌</td>
+<td>-20</td>
+<td>-14.35</td>
+<td>-9.64</td>
+<td>56.12</td>
+<td>0.89</td>
+<td>0.59</td>
+<td>0.16</td>
+<td>-0.02</td>
+<td>-0.12</td>
+<td>0.05</td>
+<td>-0.05</td>
+<td>357</td>
+<td>351</td>
+</tr>
+<tr class="odd">
+<td>急跌</td>
+<td>-10</td>
+<td>-11.13</td>
+<td>-8.25</td>
+<td>57.08</td>
+<td>0.89</td>
+<td>0.71</td>
+<td>0.67</td>
+<td>0.00</td>
+<td>-0.17</td>
+<td>-0.15</td>
+<td>-0.07</td>
+<td>357</td>
+<td>360</td>
+</tr>
+<tr class="even">
+<td>急跌</td>
+<td>-5</td>
+<td>-7.94</td>
+<td>-6.10</td>
+<td>61.80</td>
+<td>0.91</td>
+<td>1.14</td>
+<td>1.65</td>
+<td>0.24</td>
+<td>-0.02</td>
+<td>-0.08</td>
+<td>0.03</td>
+<td>357</td>
+<td>370</td>
+</tr>
+<tr class="odd">
+<td>急跌</td>
+<td>-3</td>
+<td>-5.63</td>
+<td>-4.55</td>
+<td>66.64</td>
+<td>1.00</td>
+<td>1.94</td>
+<td>2.21</td>
+<td>0.36</td>
+<td>0.09</td>
+<td>-0.08</td>
+<td>0.06</td>
+<td>357</td>
+<td>371</td>
+</tr>
+<tr class="even">
+<td>急跌</td>
+<td>-1</td>
+<td>-0.46</td>
+<td>-0.18</td>
+<td>76.55</td>
+<td>1.35</td>
+<td>4.80</td>
+<td>4.99</td>
+<td>0.57</td>
+<td>0.24</td>
+<td>-0.00</td>
+<td>0.16</td>
+<td>357</td>
+<td>376</td>
+</tr>
+<tr class="odd">
+<td>急跌</td>
+<td>0</td>
+<td>0.00</td>
+<td>0.00</td>
+<td>75.44</td>
+<td>1.66</td>
+<td>3.47</td>
+<td>3.88</td>
+<td>0.71</td>
+<td>0.27</td>
+<td>0.02</td>
+<td>0.23</td>
+<td>356</td>
+<td>379</td>
+</tr>
+<tr class="even">
+<td>急跌</td>
+<td>1</td>
+<td>-2.45</td>
+<td>-2.10</td>
+<td>62.34</td>
+<td>1.07</td>
+<td>0.06</td>
+<td>1.72</td>
+<td>0.59</td>
+<td>0.14</td>
+<td>0.07</td>
+<td>0.29</td>
+<td>356</td>
+<td>379</td>
+</tr>
+<tr class="odd">
+<td>急跌</td>
+<td>3</td>
+<td>-5.43</td>
+<td>-4.54</td>
+<td>49.28</td>
+<td>0.82</td>
+<td>-2.99</td>
+<td>-0.73</td>
+<td>0.23</td>
+<td>-0.06</td>
+<td>0.13</td>
+<td>0.38</td>
+<td>356</td>
+<td>381</td>
+</tr>
+<tr class="even">
+<td>急跌</td>
+<td>5</td>
+<td>-7.38</td>
+<td>-6.46</td>
+<td>43.57</td>
+<td>0.75</td>
+<td>-2.20</td>
+<td>-4.57</td>
+<td>-0.09</td>
+<td>-0.25</td>
+<td>-0.05</td>
+<td>0.31</td>
+<td>357</td>
+<td>385</td>
+</tr>
+<tr class="odd">
+<td>急跌</td>
+<td>10</td>
+<td>-8.50</td>
+<td>-8.30</td>
+<td>44.34</td>
+<td>0.71</td>
+<td>0.12</td>
+<td>-3.79</td>
+<td>-0.23</td>
+<td>-0.02</td>
+<td>0.46</td>
+<td>-0.06</td>
+<td>358</td>
+<td>390</td>
+</tr>
+<tr class="even">
+<td>急跌</td>
+<td>20</td>
+<td>-8.24</td>
+<td>-9.10</td>
+<td>49.52</td>
+<td>0.74</td>
+<td>-0.04</td>
+<td>-0.91</td>
+<td>-0.02</td>
+<td>-0.14</td>
+<td>0.30</td>
+<td>-0.54</td>
+<td>368</td>
+<td>395</td>
+</tr>
+<tr class="odd">
+<td>急跌</td>
+<td>40</td>
+<td>-7.67</td>
+<td>-10.34</td>
+<td>49.20</td>
+<td>0.90</td>
+<td>-0.07</td>
+<td>-1.46</td>
+<td>0.02</td>
+<td>-0.02</td>
+<td>0.15</td>
+<td>-0.11</td>
+<td>386</td>
+<td>408</td>
+</tr>
+<tr class="even">
+<td>急跌</td>
+<td>60</td>
+<td>-5.81</td>
+<td>-11.05</td>
+<td>52.82</td>
+<td>0.86</td>
+<td>0.37</td>
+<td>-0.50</td>
+<td>0.00</td>
+<td>0.00</td>
+<td>0.04</td>
+<td>-0.01</td>
+<td>397</td>
+<td>421</td>
+</tr>
+<tr class="odd">
+<td>其餘</td>
+<td>-60</td>
+<td>-6.43</td>
+<td>-0.25</td>
+<td>51.62</td>
+<td>0.86</td>
+<td>0.04</td>
+<td>-2.23</td>
+<td>0.01</td>
+<td>-0.08</td>
+<td>0.34</td>
+<td>-0.06</td>
+<td>260</td>
+<td>73</td>
+</tr>
+<tr class="even">
+<td>其餘</td>
+<td>-20</td>
+<td>-7.54</td>
+<td>-3.60</td>
+<td>50.31</td>
+<td>0.87</td>
+<td>0.22</td>
+<td>-2.08</td>
+<td>-0.00</td>
+<td>-0.30</td>
+<td>0.82</td>
+<td>-0.25</td>
+<td>260</td>
+<td>96</td>
+</tr>
+<tr class="odd">
+<td>其餘</td>
+<td>-10</td>
+<td>-6.08</td>
+<td>-3.82</td>
+<td>56.88</td>
+<td>0.88</td>
+<td>0.57</td>
+<td>0.10</td>
+<td>0.00</td>
+<td>-0.25</td>
+<td>0.39</td>
+<td>-0.09</td>
+<td>260</td>
+<td>103</td>
+</tr>
+<tr class="even">
+<td>其餘</td>
+<td>-5</td>
+<td>-4.35</td>
+<td>-2.64</td>
+<td>61.86</td>
+<td>0.88</td>
+<td>0.82</td>
+<td>3.87</td>
+<td>0.12</td>
+<td>-0.41</td>
+<td>-0.01</td>
+<td>0.07</td>
+<td>260</td>
+<td>105</td>
+</tr>
+<tr class="odd">
+<td>其餘</td>
+<td>-3</td>
+<td>-3.11</td>
+<td>-2.16</td>
+<td>64.75</td>
+<td>0.97</td>
+<td>0.93</td>
+<td>6.63</td>
+<td>0.12</td>
+<td>-0.33</td>
+<td>-0.06</td>
+<td>0.09</td>
+<td>260</td>
+<td>106</td>
+</tr>
+<tr class="even">
+<td>其餘</td>
+<td>-1</td>
+<td>-0.76</td>
+<td>-0.61</td>
+<td>71.86</td>
+<td>1.21</td>
+<td>2.00</td>
+<td>8.33</td>
+<td>0.29</td>
+<td>-0.30</td>
+<td>-0.30</td>
+<td>0.10</td>
+<td>260</td>
+<td>107</td>
+</tr>
+<tr class="odd">
+<td>其餘</td>
+<td>0</td>
+<td>0.00</td>
+<td>0.00</td>
+<td>73.60</td>
+<td>1.58</td>
+<td>2.17</td>
+<td>7.34</td>
+<td>0.41</td>
+<td>-0.15</td>
+<td>0.09</td>
+<td>0.13</td>
+<td>259</td>
+<td>110</td>
+</tr>
+<tr class="even">
+<td>其餘</td>
+<td>1</td>
+<td>-1.06</td>
+<td>-1.03</td>
+<td>64.31</td>
+<td>1.00</td>
+<td>0.59</td>
+<td>6.02</td>
+<td>0.38</td>
+<td>-0.11</td>
+<td>-0.13</td>
+<td>0.19</td>
+<td>259</td>
+<td>111</td>
+</tr>
+<tr class="odd">
+<td>其餘</td>
+<td>3</td>
+<td>-2.02</td>
+<td>-2.08</td>
+<td>54.26</td>
+<td>0.84</td>
+<td>-0.93</td>
+<td>1.63</td>
+<td>0.15</td>
+<td>-0.08</td>
+<td>-0.04</td>
+<td>0.34</td>
+<td>259</td>
+<td>115</td>
+</tr>
+<tr class="even">
+<td>其餘</td>
+<td>5</td>
+<td>-2.70</td>
+<td>-2.70</td>
+<td>51.23</td>
+<td>0.78</td>
+<td>-0.65</td>
+<td>-3.46</td>
+<td>-0.04</td>
+<td>-0.12</td>
+<td>0.03</td>
+<td>0.23</td>
+<td>260</td>
+<td>117</td>
+</tr>
+<tr class="odd">
+<td>其餘</td>
+<td>10</td>
+<td>-2.55</td>
+<td>-3.05</td>
+<td>50.51</td>
+<td>0.74</td>
+<td>-0.01</td>
+<td>0.54</td>
+<td>-0.18</td>
+<td>-0.19</td>
+<td>-0.27</td>
+<td>0.29</td>
+<td>260</td>
+<td>117</td>
+</tr>
+<tr class="even">
+<td>其餘</td>
+<td>20</td>
+<td>-2.99</td>
+<td>-4.08</td>
+<td>50.71</td>
+<td>0.86</td>
+<td>-0.14</td>
+<td>-1.09</td>
+<td>0.01</td>
+<td>-0.04</td>
+<td>0.30</td>
+<td>-0.05</td>
+<td>261</td>
+<td>132</td>
+</tr>
+<tr class="odd">
+<td>其餘</td>
+<td>40</td>
+<td>-1.88</td>
+<td>-5.43</td>
+<td>52.14</td>
+<td>0.83</td>
+<td>0.07</td>
+<td>0.07</td>
+<td>0.07</td>
+<td>-0.18</td>
+<td>0.13</td>
+<td>0.07</td>
+<td>264</td>
+<td>145</td>
+</tr>
+<tr class="even">
+<td>其餘</td>
+<td>60</td>
+<td>-1.18</td>
+<td>-6.03</td>
+<td>53.07</td>
+<td>0.86</td>
+<td>0.44</td>
+<td>-0.85</td>
+<td>0.00</td>
+<td>-0.07</td>
+<td>0.34</td>
+<td>-0.04</td>
+<td>266</td>
+<td>165</td>
+</tr>
+</tbody>
+</table></div>
+<p>高點前一天，急跌組的 RSI6 中位數 76.55、量比 1.35，其他組為 71.86、1.21。較明顯的差別還包括外資五日淨買占量較低（4.99% 對 8.33%），融資五日變動占量偏高（+0.24% 對 −0.30%）。兩組當時外資都仍是淨買，不能用賣超當必要條件。高點日前五天 RSI 幾乎相同。這些是事後對齊的敘述，無法直接拿來判斷今天是 T−1。</p>
+</section><section id="alerts"><h2>三、如何提前預警</h2><p>每日收盤獨立計算訊號。當收盤距含當日的 20 日最高價不超過 8%，才評估預警及空方，兩者各有模型。預警的目標為未來 1 至 5 日有沒有一個上述急跌波峰，當天見頂不算提前。為等待第 5 日之後的十日結果，每年尾端預留 15 日。預警分數達訓練分數第 90 百分位亮黃燈。這是固定研究門檻，95 只看敏感性。</p>
+<div class="scroller" role="region" aria-label="三、如何提前預警表格" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>年</th>
+<th>門檻</th>
+<th>股日</th>
+<th>命中股日</th>
+<th>精確率%</th>
+<th>正例股日召回%</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>2025</td>
+<td>0</td>
+<td>10237</td>
+<td>915</td>
+<td>8.94</td>
+<td>100.00</td>
+</tr>
+<tr class="even">
+<td>2025</td>
+<td>90</td>
+<td>1899</td>
+<td>359</td>
+<td>18.90</td>
+<td>39.23</td>
+</tr>
+<tr class="odd">
+<td>2025</td>
+<td>95</td>
+<td>957</td>
+<td>231</td>
+<td>24.14</td>
+<td>25.25</td>
+</tr>
+<tr class="even">
+<td>2026</td>
+<td>0</td>
+<td>7473</td>
+<td>1305</td>
+<td>17.46</td>
+<td>100.00</td>
+</tr>
+<tr class="odd">
+<td>2026</td>
+<td>90</td>
+<td>2379</td>
+<td>698</td>
+<td>29.34</td>
+<td>53.49</td>
+</tr>
+<tr class="even">
+<td>2026</td>
+<td>95</td>
+<td>1572</td>
+<td>495</td>
+<td>31.49</td>
+<td>37.93</td>
+</tr>
+</tbody>
+</table></div>
+<p>2026 年在結果已完整的 339 個急跌事件中，283 個在 T−5 至 T−1 之間出現過至少一次警報，命中者最早警報中位提前 3 日。這是逐波覆蓋率，涵蓋年內確認的波峰，年初只採 2026 年內訊號。上表逐日計算，單一事件可對應多日，且要求訊號後完整 15 日。2,379 個警報股日只有 698 個命中，誤報 1681 個。兩種分母不可互換。最新警示沒有拿未來行情補驗。</p>
+</section><section id="weights"><h2>四、訓練、權重及燈號</h2><p class="note">以下是 V1 的燈號係數。V6 觀察名單逐項檢查進場條件，不加總這些分數。<a href="#exits">查看 V6 條件</a></p><p>三個分開的 L2 邏輯迴歸，C=0.03。第一輪從 2023-12-19 起，留足 15 個交易日且標籤成熟於 2024 年底前，2025 驗證。多空分別從 70、80、90、95 百分位選驗證期至少 100 筆且平均淨報酬最高者。空方即使最佳門檻仍虧損，故僅列研究。第二輪依相同方式訓練到 2025 年底，固定門檻評估 2026 年，不以 2026 年挑門檻。此為歷史時間切分，未經真實前瞻交易。2026 年評估與 12/18 看板使用相同模型。</p>
+<p>對每個特徵用訓練平均及樣本標準差轉 Z 值，截至 ±3。原始分數為截距加下表係數乘各 Z 值的總和。顯示值為訓練分數小於或等於當前分數的百分比，<strong>不是勝率</strong>。正係數提高對應目標分數。欄位彼此相關，係數不代表因果。完整數值見 snapshot.json 的 train，模型可由 model.py 重算。</p>
+<div class="scroller" role="region" aria-label="四、訓練、權重及燈號表格" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>模型</th>
+<th>訓練股日</th>
+<th>最後訊號日</th>
+<th>正例%</th>
+<th>門檻</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>預警</td>
+<td>21332</td>
+<td>20251209</td>
+<td>8.96</td>
+<td>90</td>
+</tr>
+<tr class="even">
+<td>空方</td>
+<td>21332</td>
+<td>20251209</td>
+<td>43.37</td>
+<td>90</td>
+</tr>
+<tr class="odd">
+<td>多方</td>
+<td>35102</td>
+<td>20251209</td>
+<td>42.40</td>
+<td>95</td>
+</tr>
+</tbody>
+</table></div>
+<div class="scroller" role="region" aria-label="四、訓練、權重及燈號表格" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>標準化特徵</th>
+<th>預警</th>
+<th>空方</th>
+<th>多方</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>截距</td>
+<td>-2.61475</td>
+<td>-0.26603</td>
+<td>-0.31309</td>
+</tr>
+<tr class="even">
+<td>RSI6</td>
+<td>+0.43888</td>
+<td>-0.03316</td>
+<td>+0.16461</td>
+</tr>
+<tr class="odd">
+<td>五日乖離%</td>
+<td>+0.12487</td>
+<td>+0.05571</td>
+<td>-0.18481</td>
+</tr>
+<tr class="even">
+<td>二十日乖離%</td>
+<td>-0.29976</td>
+<td>-0.02458</td>
+<td>+0.08140</td>
+</tr>
+<tr class="odd">
+<td>六十日乖離%</td>
+<td>+0.21685</td>
+<td>+0.06769</td>
+<td>-0.07756</td>
+</tr>
+<tr class="even">
+<td>五日報酬%</td>
+<td>-0.03783</td>
+<td>-0.05019</td>
+<td>-0.48228</td>
+</tr>
+<tr class="odd">
+<td>二十日報酬%</td>
+<td>-0.04743</td>
+<td>-0.09642</td>
+<td>+0.01817</td>
+</tr>
+<tr class="even">
+<td>距20日高%</td>
+<td>+0.32197</td>
+<td>-0.08462</td>
+<td>+0.00259</td>
+</tr>
+<tr class="odd">
+<td>二十日波動%</td>
+<td>+0.34041</td>
+<td>-0.10865</td>
+<td>+0.19538</td>
+</tr>
+<tr class="even">
+<td>收盤位置%</td>
+<td>-0.00813</td>
+<td>+0.01249</td>
+<td>+0.00025</td>
+</tr>
+<tr class="odd">
+<td>量比</td>
+<td>-0.11521</td>
+<td>-0.03426</td>
+<td>+0.02051</td>
+</tr>
+<tr class="even">
+<td>上影比例%</td>
+<td>+0.03130</td>
+<td>+0.00179</td>
+<td>-0.00605</td>
+</tr>
+<tr class="odd">
+<td>日振幅%</td>
+<td>+0.28798</td>
+<td>+0.09881</td>
+<td>-0.03388</td>
+</tr>
+<tr class="even">
+<td>跳空%</td>
+<td>+0.00912</td>
+<td>+0.00664</td>
+<td>+0.03944</td>
+</tr>
+<tr class="odd">
+<td>外資五日淨量比%</td>
+<td>+0.02392</td>
+<td>+0.00758</td>
+<td>-0.00096</td>
+</tr>
+<tr class="even">
+<td>投信五日淨量比%</td>
+<td>-0.04369</td>
+<td>+0.00961</td>
+<td>-0.01949</td>
+</tr>
+<tr class="odd">
+<td>自營五日淨量比%</td>
+<td>+0.04080</td>
+<td>+0.04184</td>
+<td>-0.02010</td>
+</tr>
+<tr class="even">
+<td>融資五日變化量比%</td>
+<td>+0.11629</td>
+<td>-0.02710</td>
+<td>+0.00531</td>
+</tr>
+<tr class="odd">
+<td>融券五日變化量比%</td>
+<td>-0.08686</td>
+<td>-0.01708</td>
+<td>+0.04102</td>
+</tr>
+<tr class="even">
+<td>大盤五日報酬%</td>
+<td>-0.09580</td>
+<td>-0.00416</td>
+<td>+0.18671</td>
+</tr>
+<tr class="odd">
+<td>五日相對大盤百分點</td>
+<td>-0.02232</td>
+<td>+0.19036</td>
+<td>+0.36408</td>
+</tr>
+<tr class="even">
+<td>站上月線家數占比%</td>
+<td>+0.02070</td>
+<td>+0.15590</td>
+<td>-0.18307</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>RSI6 採 Wilder 平滑，乖離為收盤除均線減一。波動採 20 日報酬樣本標準差，不年化。量比為當日除前 20 日均量，收盤位置及上影以日振幅為分母。振幅與跳空以調整前一日收盤為分母。市場廣度採有月線的名單成員。</li>
+<li>暖色代表多方分數達 95，綠色代表空方研究達 90，黃色代表風險或分歧。預警與多方同亮代表短線仍有上漲動能但也可能接近波峰。兩者時間與目標不同，保留衝突。灰色為中性、未達門檻或超出適用範圍，缺資料用破折號。</li>
+<li>個別指標燈只說明方向，未重複加分。近六日最後一次創高日收在振幅下三分之一列弱收，當前以收盤對照該日低點、最新五日線。這裡不另要求低於 VWAP。RSI6 ≥80、五日乖離 ≥10%、量比 ≥1.5 標記偏熱或放量。法人正負看五日淨買，融資、借賣及大戶為增減提示。分歧、預警、過熱皆不等同空方進場。</li>
+</ul>
+</section><section id="performance"><h2>五、可交易性檢驗</h2><p>收盤訊號後次日開盤進，第五個交易日收盤出。每股每方向分開模擬，持有期間不重複開單，出場當晚可再產生訊號。基準組使用相同日程，空方只要求位於近高區，多方不設近高限制。各組起始日會因篩選而不同。兩個方向不能相加為投資組合。單位為每筆占進場名目的百分比。</p>
+<p>淨報酬 = 方向 × 股票還原報酬 − 0.785 個百分點 − 空單借券成本。成本假設包含單邊手續費 0.1425%、賣出稅 0.3%、單邊滑價 0.1%，按初始名目估算。借券年費假設 3% 按含首尾曆日 / 365，實際費率依券源而異。<a href="https://accessibility.twse.com.tw/zh/about/company/guide.html">證交所費稅</a> · <a href="https://www.twse.com.tw/zh/products/sbl/qa.html">借券費</a>。保留一價日理論成交並另做敏感性比較，不事先偷看出場日剔除失敗案例。未驗證逐筆券源、限空、追繳、強制回補、成交排隊與資金容量。</p>
+<div class="scroller" role="region" aria-label="五、可交易性檢驗表格" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>年份</th>
+<th>方向</th>
+<th>門檻</th>
+<th>筆數</th>
+<th>勝率%</th>
+<th>平均%</th>
+<th>中位%</th>
+<th>最差%</th>
+<th>進出一價筆數</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>2025</td>
+<td>short</td>
+<td>0</td>
+<td>2480</td>
+<td>42.86</td>
+<td>-1.37</td>
+<td>-0.84</td>
+<td>-42.49</td>
+<td>20</td>
+</tr>
+<tr class="even">
+<td>2025</td>
+<td>short</td>
+<td>70</td>
+<td>1565</td>
+<td>43.58</td>
+<td>-1.64</td>
+<td>-0.84</td>
+<td>-35.57</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>2025</td>
+<td>short</td>
+<td>80</td>
+<td>1296</td>
+<td>42.67</td>
+<td>-1.65</td>
+<td>-0.84</td>
+<td>-35.57</td>
+<td>2</td>
+</tr>
+<tr class="even">
+<td>2025</td>
+<td>short</td>
+<td>90</td>
+<td>946</td>
+<td>44.71</td>
+<td>-1.56</td>
+<td>-0.73</td>
+<td>-39.84</td>
+<td>2</td>
+</tr>
+<tr class="odd">
+<td>2025</td>
+<td>short</td>
+<td>95</td>
+<td>655</td>
+<td>43.51</td>
+<td>-1.72</td>
+<td>-0.84</td>
+<td>-29.24</td>
+<td>1</td>
+</tr>
+<tr class="even">
+<td>2025</td>
+<td>long</td>
+<td>0</td>
+<td>3544</td>
+<td>42.80</td>
+<td>-0.36</td>
+<td>-0.79</td>
+<td>-22.05</td>
+<td>55</td>
+</tr>
+<tr class="odd">
+<td>2025</td>
+<td>long</td>
+<td>70</td>
+<td>1362</td>
+<td>46.84</td>
+<td>-0.13</td>
+<td>-0.43</td>
+<td>-31.44</td>
+<td>57</td>
+</tr>
+<tr class="even">
+<td>2025</td>
+<td>long</td>
+<td>80</td>
+<td>990</td>
+<td>48.69</td>
+<td>-0.20</td>
+<td>-0.13</td>
+<td>-29.05</td>
+<td>56</td>
+</tr>
+<tr class="odd">
+<td>2025</td>
+<td>long</td>
+<td>90</td>
+<td>631</td>
+<td>49.45</td>
+<td>-0.54</td>
+<td>-0.09</td>
+<td>-31.44</td>
+<td>46</td>
+</tr>
+<tr class="even">
+<td>2025</td>
+<td>long</td>
+<td>95</td>
+<td>380</td>
+<td>53.95</td>
+<td>0.44</td>
+<td>0.80</td>
+<td>-31.44</td>
+<td>32</td>
+</tr>
+<tr class="odd">
+<td>2026</td>
+<td>short</td>
+<td>0</td>
+<td>1913</td>
+<td>45.32</td>
+<td>-1.48</td>
+<td>-0.72</td>
+<td>-38.98</td>
+<td>17</td>
+</tr>
+<tr class="even">
+<td>2026</td>
+<td>short</td>
+<td>70</td>
+<td>1257</td>
+<td>48.85</td>
+<td>-1.05</td>
+<td>-0.39</td>
+<td>-37.37</td>
+<td>12</td>
+</tr>
+<tr class="odd">
+<td>2026</td>
+<td>short</td>
+<td>80</td>
+<td>1047</td>
+<td>49.38</td>
+<td>-1.04</td>
+<td>-0.15</td>
+<td>-38.77</td>
+<td>11</td>
+</tr>
+<tr class="even">
+<td>2026</td>
+<td>short</td>
+<td>90</td>
+<td>800</td>
+<td>51.12</td>
+<td>-0.81</td>
+<td>0.20</td>
+<td>-37.19</td>
+<td>10</td>
+</tr>
+<tr class="odd">
+<td>2026</td>
+<td>short</td>
+<td>95</td>
+<td>572</td>
+<td>49.65</td>
+<td>-0.61</td>
+<td>-0.15</td>
+<td>-35.36</td>
+<td>5</td>
+</tr>
+<tr class="even">
+<td>2026</td>
+<td>long</td>
+<td>0</td>
+<td>3485</td>
+<td>45.14</td>
+<td>-0.32</td>
+<td>-0.87</td>
+<td>-34.03</td>
+<td>17</td>
+</tr>
+<tr class="odd">
+<td>2026</td>
+<td>long</td>
+<td>70</td>
+<td>2219</td>
+<td>45.47</td>
+<td>-0.16</td>
+<td>-0.98</td>
+<td>-32.26</td>
+<td>41</td>
+</tr>
+<tr class="even">
+<td>2026</td>
+<td>long</td>
+<td>80</td>
+<td>1907</td>
+<td>47.19</td>
+<td>-0.03</td>
+<td>-0.65</td>
+<td>-34.86</td>
+<td>53</td>
+</tr>
+<tr class="odd">
+<td>2026</td>
+<td>long</td>
+<td>90</td>
+<td>1399</td>
+<td>47.53</td>
+<td>-0.01</td>
+<td>-0.49</td>
+<td>-32.26</td>
+<td>54</td>
+</tr>
+<tr class="even">
+<td>2026</td>
+<td>long</td>
+<td>95</td>
+<td>969</td>
+<td>48.19</td>
+<td>0.39</td>
+<td>-0.34</td>
+<td>-31.81</td>
+<td>57</td>
+</tr>
+</tbody>
+</table></div>
+</section><section id="shorts"><h2>空方檢查</h2><p>2026 年空方獲利 409 筆，獲利交易平均 6.48%，其餘平均 -8.44%。對訊號月份為單位有放回重抽 4,000 次，平均報酬的 2.5 到 97.5 百分位為 -2.28% 到 0.99%。月份數少，不能據此確認穩定獲利。勝率提高仍不足以抵銷單筆虧損。</p>
+<p>沿用先前研華第一段的相對距離（停損 770/752，停利 723/752），檢查同一批進場，最長五日。跳空越界以開盤計，同日雙觸採先停損，時間提早退出也不額外開倉。這是事後壓力測試，沒有用來調整分數。</p>
+<div class="scroller" role="region" aria-label="空方檢查表格" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>期間</th>
+<th>筆數</th>
+<th>雙觸</th>
+<th>勝率%</th>
+<th>平均淨報酬%</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>2025</td>
+<td>946</td>
+<td>12</td>
+<td>39.11</td>
+<td>-0.80</td>
+</tr>
+<tr class="even">
+<td>2026</td>
+<td>800</td>
+<td>44</td>
+<td>39.12</td>
+<td>-0.78</td>
+</tr>
+</tbody>
+</table></div>
+<div class="scroller" role="region" aria-label="空方檢查表格" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>分組或訊號月</th>
+<th>筆數</th>
+<th>勝率%</th>
+<th>平均%</th>
+<th>中位%</th>
+<th>最差%</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>全部</td>
+<td>800</td>
+<td>51.12</td>
+<td>-0.81</td>
+<td>0.20</td>
+<td>-37.19</td>
+</tr>
+<tr class="even">
+<td>剔除進出一價日</td>
+<td>790</td>
+<td>51.27</td>
+<td>-0.78</td>
+<td>0.21</td>
+<td>-37.19</td>
+</tr>
+<tr class="odd">
+<td>同時預警</td>
+<td>534</td>
+<td>50.19</td>
+<td>-0.74</td>
+<td>0.08</td>
+<td>-35.36</td>
+</tr>
+<tr class="even">
+<td>多加0.5百分點成本</td>
+<td>800</td>
+<td>48.12</td>
+<td>-1.31</td>
+<td>-0.30</td>
+<td>-37.69</td>
+</tr>
+<tr class="odd">
+<td>202601</td>
+<td>135</td>
+<td>48.15</td>
+<td>-2.63</td>
+<td>-0.42</td>
+<td>-32.62</td>
+</tr>
+<tr class="even">
+<td>202602</td>
+<td>49</td>
+<td>59.18</td>
+<td>2.16</td>
+<td>2.93</td>
+<td>-16.14</td>
+</tr>
+<tr class="odd">
+<td>202603</td>
+<td>58</td>
+<td>51.72</td>
+<td>1.20</td>
+<td>0.27</td>
+<td>-25.17</td>
+</tr>
+<tr class="even">
+<td>202604</td>
+<td>96</td>
+<td>32.29</td>
+<td>-4.84</td>
+<td>-3.15</td>
+<td>-34.87</td>
+</tr>
+<tr class="odd">
+<td>202605</td>
+<td>123</td>
+<td>43.09</td>
+<td>-2.08</td>
+<td>-2.25</td>
+<td>-28.54</td>
+</tr>
+<tr class="even">
+<td>202606</td>
+<td>84</td>
+<td>69.05</td>
+<td>2.70</td>
+<td>4.19</td>
+<td>-27.93</td>
+</tr>
+<tr class="odd">
+<td>202607</td>
+<td>33</td>
+<td>72.73</td>
+<td>3.13</td>
+<td>3.58</td>
+<td>-14.37</td>
+</tr>
+<tr class="even">
+<td>202608</td>
+<td>85</td>
+<td>47.06</td>
+<td>-2.10</td>
+<td>-0.67</td>
+<td>-37.19</td>
+</tr>
+<tr class="odd">
+<td>202609</td>
+<td>49</td>
+<td>57.14</td>
+<td>-1.92</td>
+<td>0.80</td>
+<td>-26.96</td>
+</tr>
+<tr class="even">
+<td>202610</td>
+<td>73</td>
+<td>58.90</td>
+<td>1.75</td>
+<td>1.12</td>
+<td>-11.85</td>
+</tr>
+<tr class="odd">
+<td>202611</td>
+<td>6</td>
+<td>33.33</td>
+<td>-0.11</td>
+<td>-2.41</td>
+<td>-11.87</td>
+</tr>
+<tr class="even">
+<td>202612</td>
+<td>9</td>
+<td>66.67</td>
+<td>7.24</td>
+<td>10.85</td>
+<td>-7.89</td>
+</tr>
+</tbody>
+</table></div>
+</section><section id="stocks"><h2>六、逐股樣本與研究期末分數</h2><label>查找個股　<input type="search" id="lookup" placeholder="輸入代號或名稱"></label>　<small id="matches" aria-live="polite">76 檔</small><p>最右三欄為訓練分位，分母是訓練股日。勝率及均值針對 2026 年空方測試，少量交易不可外推。波峰與急跌為三年全期。</p>
+<div class="scroller" role="region" aria-label="六、逐股樣本與研究期末分數表格" tabindex="0"><table>
+<thead>
+<tr class="header">
+<th>代號</th>
+<th>股票</th>
+<th>首日</th>
+<th>日數</th>
+<th>波峰</th>
+<th>完整</th>
+<th>急跌</th>
+<th>空筆數</th>
+<th>勝率%</th>
+<th>均值%</th>
+<th>預警</th>
+<th>空</th>
+<th>多</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>2330</td>
+<td>台積電</td>
+<td>20231219</td>
+<td>727</td>
+<td>18</td>
+<td>17</td>
+<td>3</td>
+<td>0</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>—</td>
+<td>78.37</td>
+</tr>
+<tr class="even">
+<td>2454</td>
+<td>聯發科</td>
+<td>20231219</td>
+<td>727</td>
+<td>17</td>
+<td>15</td>
+<td>9</td>
+<td>9</td>
+<td>22.20</td>
+<td>-8.77</td>
+<td>—</td>
+<td>—</td>
+<td>94.34</td>
+</tr>
+<tr class="odd">
+<td>2317</td>
+<td>鴻海</td>
+<td>20231219</td>
+<td>727</td>
+<td>14</td>
+<td>13</td>
+<td>6</td>
+<td>9</td>
+<td>77.80</td>
+<td>2.25</td>
+<td>51.30</td>
+<td>3.54</td>
+<td>86.78</td>
+</tr>
+<tr class="even">
+<td>2308</td>
+<td>台達電</td>
+<td>20231219</td>
+<td>727</td>
+<td>12</td>
+<td>11</td>
+<td>9</td>
+<td>11</td>
+<td>54.50</td>
+<td>-0.01</td>
+<td>—</td>
+<td>—</td>
+<td>92.58</td>
+</tr>
+<tr class="odd">
+<td>3711</td>
+<td>日月光投控</td>
+<td>20231219</td>
+<td>727</td>
+<td>17</td>
+<td>16</td>
+<td>10</td>
+<td>8</td>
+<td>50.00</td>
+<td>0.04</td>
+<td>—</td>
+<td>—</td>
+<td>94.18</td>
+</tr>
+<tr class="even">
+<td>1303</td>
+<td>南亞</td>
+<td>20231219</td>
+<td>727</td>
+<td>15</td>
+<td>14</td>
+<td>11</td>
+<td>13</td>
+<td>53.80</td>
+<td>-0.12</td>
+<td>—</td>
+<td>—</td>
+<td>97.64</td>
+</tr>
+<tr class="odd">
+<td>2383</td>
+<td>台光電</td>
+<td>20231219</td>
+<td>727</td>
+<td>15</td>
+<td>13</td>
+<td>14</td>
+<td>13</td>
+<td>53.80</td>
+<td>1.07</td>
+<td>—</td>
+<td>—</td>
+<td>97.47</td>
+</tr>
+<tr class="even">
+<td>2382</td>
+<td>廣達</td>
+<td>20231219</td>
+<td>727</td>
+<td>18</td>
+<td>18</td>
+<td>8</td>
+<td>8</td>
+<td>62.50</td>
+<td>-0.52</td>
+<td>73.20</td>
+<td>0.46</td>
+<td>86.08</td>
+</tr>
+<tr class="odd">
+<td>2303</td>
+<td>聯電</td>
+<td>20231219</td>
+<td>727</td>
+<td>16</td>
+<td>15</td>
+<td>7</td>
+<td>10</td>
+<td>40.00</td>
+<td>-3.17</td>
+<td>—</td>
+<td>—</td>
+<td>93.85</td>
+</tr>
+<tr class="even">
+<td>3037</td>
+<td>欣興</td>
+<td>20231219</td>
+<td>727</td>
+<td>16</td>
+<td>15</td>
+<td>13</td>
+<td>17</td>
+<td>47.10</td>
+<td>-2.41</td>
+<td>—</td>
+<td>—</td>
+<td>95.94</td>
+</tr>
+<tr class="odd">
+<td>2345</td>
+<td>智邦</td>
+<td>20231219</td>
+<td>727</td>
+<td>18</td>
+<td>17</td>
+<td>13</td>
+<td>9</td>
+<td>44.40</td>
+<td>-0.74</td>
+<td>84.65</td>
+<td>1.66</td>
+<td>94.33</td>
+</tr>
+<tr class="even">
+<td>3017</td>
+<td>奇鋐</td>
+<td>20231219</td>
+<td>727</td>
+<td>18</td>
+<td>16</td>
+<td>17</td>
+<td>8</td>
+<td>62.50</td>
+<td>1.16</td>
+<td>—</td>
+<td>—</td>
+<td>91.02</td>
+</tr>
+<tr class="odd">
+<td>3443</td>
+<td>創意</td>
+<td>20231219</td>
+<td>727</td>
+<td>16</td>
+<td>14</td>
+<td>14</td>
+<td>15</td>
+<td>40.00</td>
+<td>-3.31</td>
+<td>79.23</td>
+<td>24.31</td>
+<td>95.78</td>
+</tr>
+<tr class="even">
+<td>6669</td>
+<td>緯穎</td>
+<td>20231219</td>
+<td>727</td>
+<td>15</td>
+<td>15</td>
+<td>13</td>
+<td>8</td>
+<td>62.50</td>
+<td>1.67</td>
+<td>—</td>
+<td>—</td>
+<td>88.76</td>
+</tr>
+<tr class="odd">
+<td>2408</td>
+<td>南亞科</td>
+<td>20231219</td>
+<td>727</td>
+<td>14</td>
+<td>14</td>
+<td>11</td>
+<td>10</td>
+<td>60.00</td>
+<td>-2.75</td>
+<td>—</td>
+<td>—</td>
+<td>97.63</td>
+</tr>
+<tr class="even">
+<td>3653</td>
+<td>健策</td>
+<td>20231219</td>
+<td>727</td>
+<td>16</td>
+<td>15</td>
+<td>13</td>
+<td>8</td>
+<td>25.00</td>
+<td>-3.12</td>
+<td>83.31</td>
+<td>5.03</td>
+<td>95.39</td>
+</tr>
+<tr class="odd">
+<td>2327</td>
+<td>國巨*</td>
+<td>20231219</td>
+<td>720</td>
+<td>15</td>
+<td>14</td>
+<td>10</td>
+<td>13</td>
+<td>38.50</td>
+<td>-8.13</td>
+<td>—</td>
+<td>—</td>
+<td>96.37</td>
+</tr>
+<tr class="even">
+<td>6505</td>
+<td>台塑化</td>
+<td>20231219</td>
+<td>727</td>
+<td>16</td>
+<td>15</td>
+<td>12</td>
+<td>13</td>
+<td>61.50</td>
+<td>0.58</td>
+<td>—</td>
+<td>—</td>
+<td>85.48</td>
+</tr>
+<tr class="odd">
+<td>2395</td>
+<td>研華</td>
+<td>20231219</td>
+<td>727</td>
+<td>15</td>
+<td>14</td>
+<td>5</td>
+<td>12</td>
+<td>58.30</td>
+<td>-1.98</td>
+<td>96.84</td>
+<td>7.18</td>
+<td>82.86</td>
+</tr>
+<tr class="even">
+<td>2357</td>
+<td>華碩</td>
+<td>20231219</td>
+<td>727</td>
+<td>20</td>
+<td>20</td>
+<td>11</td>
+<td>8</td>
+<td>50.00</td>
+<td>-0.82</td>
+<td>51.55</td>
+<td>28.52</td>
+<td>73.16</td>
+</tr>
+<tr class="odd">
+<td>2059</td>
+<td>川湖</td>
+<td>20231219</td>
+<td>727</td>
+<td>18</td>
+<td>18</td>
+<td>14</td>
+<td>12</td>
+<td>33.30</td>
+<td>-4.10</td>
+<td>—</td>
+<td>—</td>
+<td>96.52</td>
+</tr>
+<tr class="even">
+<td>2603</td>
+<td>長榮</td>
+<td>20231219</td>
+<td>727</td>
+<td>17</td>
+<td>15</td>
+<td>9</td>
+<td>8</td>
+<td>37.50</td>
+<td>-1.43</td>
+<td>25.01</td>
+<td>2.60</td>
+<td>64.48</td>
+</tr>
+<tr class="odd">
+<td>3008</td>
+<td>大立光</td>
+<td>20231219</td>
+<td>727</td>
+<td>17</td>
+<td>16</td>
+<td>9</td>
+<td>14</td>
+<td>35.70</td>
+<td>-5.20</td>
+<td>—</td>
+<td>—</td>
+<td>97.09</td>
+</tr>
+<tr class="even">
+<td>6446</td>
+<td>藥華藥</td>
+<td>20231219</td>
+<td>727</td>
+<td>20</td>
+<td>18</td>
+<td>10</td>
+<td>11</td>
+<td>18.20</td>
+<td>-5.78</td>
+<td>—</td>
+<td>—</td>
+<td>90.21</td>
+</tr>
+<tr class="odd">
+<td>3231</td>
+<td>緯創</td>
+<td>20231219</td>
+<td>727</td>
+<td>18</td>
+<td>17</td>
+<td>15</td>
+<td>12</td>
+<td>66.70</td>
+<td>0.45</td>
+<td>—</td>
+<td>—</td>
+<td>89.73</td>
+</tr>
+<tr class="even">
+<td>7769</td>
+<td>鴻勁</td>
+<td>20251127</td>
+<td>257</td>
+<td>4</td>
+<td>3</td>
+<td>4</td>
+<td>7</td>
+<td>28.60</td>
+<td>-2.02</td>
+<td>—</td>
+<td>—</td>
+<td>97.05</td>
+</tr>
+<tr class="odd">
+<td>2301</td>
+<td>光寶科</td>
+<td>20231219</td>
+<td>727</td>
+<td>19</td>
+<td>19</td>
+<td>11</td>
+<td>10</td>
+<td>60.00</td>
+<td>1.48</td>
+<td>—</td>
+<td>—</td>
+<td>93.80</td>
+</tr>
+<tr class="even">
+<td>2344</td>
+<td>華邦電</td>
+<td>20231219</td>
+<td>727</td>
+<td>14</td>
+<td>14</td>
+<td>9</td>
+<td>12</td>
+<td>58.30</td>
+<td>1.84</td>
+<td>—</td>
+<td>—</td>
+<td>97.33</td>
+</tr>
+<tr class="odd">
+<td>2360</td>
+<td>致茂</td>
+<td>20231219</td>
+<td>727</td>
+<td>16</td>
+<td>15</td>
+<td>11</td>
+<td>13</td>
+<td>46.20</td>
+<td>-0.13</td>
+<td>—</td>
+<td>—</td>
+<td>97.01</td>
+</tr>
+<tr class="even">
+<td>3661</td>
+<td>世芯-KY</td>
+<td>20231219</td>
+<td>727</td>
+<td>16</td>
+<td>14</td>
+<td>12</td>
+<td>11</td>
+<td>63.60</td>
+<td>1.83</td>
+<td>92.60</td>
+<td>36.31</td>
+<td>95.71</td>
+</tr>
+<tr class="odd">
+<td>1301</td>
+<td>台塑</td>
+<td>20231219</td>
+<td>727</td>
+<td>18</td>
+<td>17</td>
+<td>14</td>
+<td>13</td>
+<td>46.20</td>
+<td>-0.06</td>
+<td>—</td>
+<td>—</td>
+<td>82.53</td>
+</tr>
+<tr class="even">
+<td>2379</td>
+<td>瑞昱</td>
+<td>20231219</td>
+<td>727</td>
+<td>17</td>
+<td>15</td>
+<td>5</td>
+<td>14</td>
+<td>71.40</td>
+<td>-0.10</td>
+<td>—</td>
+<td>—</td>
+<td>50.89</td>
+</tr>
+<tr class="odd">
+<td>2368</td>
+<td>金像電</td>
+<td>20231219</td>
+<td>727</td>
+<td>15</td>
+<td>14</td>
+<td>11</td>
+<td>13</td>
+<td>53.80</td>
+<td>1.72</td>
+<td>—</td>
+<td>—</td>
+<td>92.28</td>
+</tr>
+<tr class="even">
+<td>1326</td>
+<td>台化</td>
+<td>20231219</td>
+<td>727</td>
+<td>17</td>
+<td>16</td>
+<td>13</td>
+<td>13</td>
+<td>53.80</td>
+<td>-0.26</td>
+<td>—</td>
+<td>—</td>
+<td>88.50</td>
+</tr>
+<tr class="odd">
+<td>8046</td>
+<td>南電</td>
+<td>20231219</td>
+<td>727</td>
+<td>16</td>
+<td>15</td>
+<td>13</td>
+<td>14</td>
+<td>35.70</td>
+<td>-5.22</td>
+<td>—</td>
+<td>—</td>
+<td>96.00</td>
+</tr>
+<tr class="even">
+<td>4958</td>
+<td>臻鼎-KY</td>
+<td>20231219</td>
+<td>727</td>
+<td>17</td>
+<td>16</td>
+<td>10</td>
+<td>14</td>
+<td>50.00</td>
+<td>-1.28</td>
+<td>—</td>
+<td>—</td>
+<td>95.05</td>
+</tr>
+<tr class="odd">
+<td>2207</td>
+<td>和泰車</td>
+<td>20231219</td>
+<td>727</td>
+<td>18</td>
+<td>16</td>
+<td>4</td>
+<td>9</td>
+<td>44.40</td>
+<td>0.06</td>
+<td>73.32</td>
+<td>0.21</td>
+<td>85.06</td>
+</tr>
+<tr class="even">
+<td>2615</td>
+<td>萬海</td>
+<td>20231219</td>
+<td>727</td>
+<td>14</td>
+<td>13</td>
+<td>11</td>
+<td>11</td>
+<td>45.50</td>
+<td>-2.40</td>
+<td>—</td>
+<td>—</td>
+<td>80.39</td>
+</tr>
+<tr class="odd">
+<td>3044</td>
+<td>健鼎</td>
+<td>20231219</td>
+<td>727</td>
+<td>16</td>
+<td>15</td>
+<td>11</td>
+<td>11</td>
+<td>54.50</td>
+<td>-1.57</td>
+<td>83.66</td>
+<td>2.76</td>
+<td>93.51</td>
+</tr>
+<tr class="even">
+<td>3034</td>
+<td>聯詠</td>
+<td>20231219</td>
+<td>727</td>
+<td>17</td>
+<td>16</td>
+<td>8</td>
+<td>8</td>
+<td>37.50</td>
+<td>-1.12</td>
+<td>21.88</td>
+<td>5.09</td>
+<td>71.03</td>
+</tr>
+<tr class="odd">
+<td>3036</td>
+<td>文曄</td>
+<td>20231219</td>
+<td>727</td>
+<td>15</td>
+<td>14</td>
+<td>9</td>
+<td>9</td>
+<td>33.30</td>
+<td>-1.69</td>
+<td>74.58</td>
+<td>7.47</td>
+<td>80.00</td>
+</tr>
+<tr class="even">
+<td>3665</td>
+<td>貿聯-KY</td>
+<td>20231219</td>
+<td>727</td>
+<td>19</td>
+<td>17</td>
+<td>13</td>
+<td>10</td>
+<td>50.00</td>
+<td>0.48</td>
+<td>—</td>
+<td>—</td>
+<td>92.27</td>
+</tr>
+<tr class="odd">
+<td>3481</td>
+<td>群創</td>
+<td>20231219</td>
+<td>720</td>
+<td>16</td>
+<td>15</td>
+<td>10</td>
+<td>10</td>
+<td>30.00</td>
+<td>-4.09</td>
+<td>—</td>
+<td>—</td>
+<td>95.74</td>
+</tr>
+<tr class="even">
+<td>2618</td>
+<td>長榮航</td>
+<td>20231219</td>
+<td>727</td>
+<td>16</td>
+<td>15</td>
+<td>2</td>
+<td>8</td>
+<td>25.00</td>
+<td>-3.14</td>
+<td>—</td>
+<td>—</td>
+<td>89.83</td>
+</tr>
+<tr class="odd">
+<td>2313</td>
+<td>華通</td>
+<td>20231219</td>
+<td>727</td>
+<td>16</td>
+<td>14</td>
+<td>10</td>
+<td>11</td>
+<td>63.60</td>
+<td>-0.53</td>
+<td>—</td>
+<td>—</td>
+<td>94.75</td>
+</tr>
+<tr class="even">
+<td>6770</td>
+<td>力積電</td>
+<td>20231219</td>
+<td>727</td>
+<td>13</td>
+<td>12</td>
+<td>10</td>
+<td>8</td>
+<td>75.00</td>
+<td>4.85</td>
+<td>—</td>
+<td>—</td>
+<td>96.74</td>
+</tr>
+<tr class="odd">
+<td>4938</td>
+<td>和碩</td>
+<td>20231219</td>
+<td>727</td>
+<td>15</td>
+<td>14</td>
+<td>6</td>
+<td>8</td>
+<td>50.00</td>
+<td>0.67</td>
+<td>45.87</td>
+<td>4.84</td>
+<td>74.42</td>
+</tr>
+<tr class="even">
+<td>2449</td>
+<td>京元電子</td>
+<td>20231219</td>
+<td>727</td>
+<td>15</td>
+<td>14</td>
+<td>12</td>
+<td>11</td>
+<td>100.00</td>
+<td>7.30</td>
+<td>—</td>
+<td>—</td>
+<td>94.29</td>
+</tr>
+<tr class="odd">
+<td>3189</td>
+<td>景碩</td>
+<td>20231219</td>
+<td>727</td>
+<td>20</td>
+<td>19</td>
+<td>16</td>
+<td>17</td>
+<td>29.40</td>
+<td>-3.71</td>
+<td>—</td>
+<td>—</td>
+<td>96.49</td>
+</tr>
+<tr class="even">
+<td>1519</td>
+<td>華城</td>
+<td>20231219</td>
+<td>727</td>
+<td>18</td>
+<td>17</td>
+<td>16</td>
+<td>11</td>
+<td>45.50</td>
+<td>1.25</td>
+<td>91.00</td>
+<td>3.08</td>
+<td>97.05</td>
+</tr>
+<tr class="odd">
+<td>2609</td>
+<td>陽明</td>
+<td>20231219</td>
+<td>727</td>
+<td>14</td>
+<td>13</td>
+<td>9</td>
+<td>13</td>
+<td>38.50</td>
+<td>-2.11</td>
+<td>43.04</td>
+<td>1.02</td>
+<td>65.79</td>
+</tr>
+<tr class="even">
+<td>1590</td>
+<td>亞德客-KY</td>
+<td>20231219</td>
+<td>727</td>
+<td>14</td>
+<td>14</td>
+<td>10</td>
+<td>9</td>
+<td>44.40</td>
+<td>0.56</td>
+<td>81.86</td>
+<td>17.01</td>
+<td>75.78</td>
+</tr>
+<tr class="odd">
+<td>3533</td>
+<td>嘉澤</td>
+<td>20231219</td>
+<td>727</td>
+<td>14</td>
+<td>13</td>
+<td>8</td>
+<td>8</td>
+<td>50.00</td>
+<td>0.21</td>
+<td>92.70</td>
+<td>60.45</td>
+<td>92.03</td>
+</tr>
+<tr class="even">
+<td>1101</td>
+<td>台泥</td>
+<td>20231219</td>
+<td>727</td>
+<td>16</td>
+<td>15</td>
+<td>0</td>
+<td>10</td>
+<td>70.00</td>
+<td>1.18</td>
+<td>—</td>
+<td>—</td>
+<td>40.71</td>
+</tr>
+<tr class="odd">
+<td>2404</td>
+<td>漢唐</td>
+<td>20231219</td>
+<td>727</td>
+<td>14</td>
+<td>13</td>
+<td>9</td>
+<td>12</td>
+<td>58.30</td>
+<td>-1.10</td>
+<td>—</td>
+<td>—</td>
+<td>92.15</td>
+</tr>
+<tr class="even">
+<td>2376</td>
+<td>技嘉</td>
+<td>20231219</td>
+<td>727</td>
+<td>16</td>
+<td>15</td>
+<td>10</td>
+<td>8</td>
+<td>62.50</td>
+<td>2.15</td>
+<td>—</td>
+<td>—</td>
+<td>76.33</td>
+</tr>
+<tr class="odd">
+<td>6213</td>
+<td>聯茂</td>
+<td>20231219</td>
+<td>727</td>
+<td>25</td>
+<td>23</td>
+<td>20</td>
+<td>16</td>
+<td>37.50</td>
+<td>-4.63</td>
+<td>—</td>
+<td>—</td>
+<td>97.41</td>
+</tr>
+<tr class="even">
+<td>2409</td>
+<td>友達</td>
+<td>20231219</td>
+<td>727</td>
+<td>17</td>
+<td>16</td>
+<td>11</td>
+<td>14</td>
+<td>64.30</td>
+<td>0.79</td>
+<td>—</td>
+<td>—</td>
+<td>94.11</td>
+</tr>
+<tr class="odd">
+<td>1802</td>
+<td>台玻</td>
+<td>20231219</td>
+<td>727</td>
+<td>19</td>
+<td>17</td>
+<td>14</td>
+<td>11</td>
+<td>63.60</td>
+<td>0.66</td>
+<td>—</td>
+<td>—</td>
+<td>98.51</td>
+</tr>
+<tr class="even">
+<td>2356</td>
+<td>英業達</td>
+<td>20231219</td>
+<td>727</td>
+<td>19</td>
+<td>18</td>
+<td>11</td>
+<td>13</td>
+<td>69.20</td>
+<td>0.68</td>
+<td>47.94</td>
+<td>1.34</td>
+<td>88.04</td>
+</tr>
+<tr class="odd">
+<td>6239</td>
+<td>力成</td>
+<td>20231219</td>
+<td>727</td>
+<td>13</td>
+<td>12</td>
+<td>8</td>
+<td>7</td>
+<td>57.10</td>
+<td>-2.97</td>
+<td>—</td>
+<td>—</td>
+<td>93.96</td>
+</tr>
+<tr class="even">
+<td>3702</td>
+<td>大聯大</td>
+<td>20231219</td>
+<td>727</td>
+<td>16</td>
+<td>15</td>
+<td>5</td>
+<td>7</td>
+<td>85.70</td>
+<td>2.23</td>
+<td>27.73</td>
+<td>0.90</td>
+<td>90.79</td>
+</tr>
+<tr class="odd">
+<td>1504</td>
+<td>東元</td>
+<td>20231219</td>
+<td>727</td>
+<td>17</td>
+<td>16</td>
+<td>5</td>
+<td>6</td>
+<td>50.00</td>
+<td>2.66</td>
+<td>53.58</td>
+<td>1.11</td>
+<td>89.44</td>
+</tr>
+<tr class="even">
+<td>6139</td>
+<td>亞翔</td>
+<td>20231219</td>
+<td>727</td>
+<td>20</td>
+<td>19</td>
+<td>15</td>
+<td>11</td>
+<td>72.70</td>
+<td>1.67</td>
+<td>—</td>
+<td>—</td>
+<td>91.09</td>
+</tr>
+<tr class="odd">
+<td>6919</td>
+<td>康霈*</td>
+<td>20241004</td>
+<td>532</td>
+<td>10</td>
+<td>8</td>
+<td>9</td>
+<td>7</td>
+<td>71.40</td>
+<td>3.98</td>
+<td>93.94</td>
+<td>0.76</td>
+<td>95.29</td>
+</tr>
+<tr class="even">
+<td>2610</td>
+<td>華航</td>
+<td>20231219</td>
+<td>727</td>
+<td>14</td>
+<td>12</td>
+<td>5</td>
+<td>6</td>
+<td>50.00</td>
+<td>-1.72</td>
+<td>16.07</td>
+<td>5.40</td>
+<td>84.57</td>
+</tr>
+<tr class="odd">
+<td>6415</td>
+<td>矽力*-KY</td>
+<td>20231219</td>
+<td>727</td>
+<td>15</td>
+<td>14</td>
+<td>14</td>
+<td>13</td>
+<td>38.50</td>
+<td>-4.84</td>
+<td>—</td>
+<td>—</td>
+<td>93.91</td>
+</tr>
+<tr class="even">
+<td>6526</td>
+<td>達發</td>
+<td>20231219</td>
+<td>727</td>
+<td>17</td>
+<td>15</td>
+<td>12</td>
+<td>8</td>
+<td>75.00</td>
+<td>1.53</td>
+<td>90.26</td>
+<td>2.24</td>
+<td>95.91</td>
+</tr>
+<tr class="odd">
+<td>1605</td>
+<td>華新</td>
+<td>20231219</td>
+<td>727</td>
+<td>17</td>
+<td>16</td>
+<td>14</td>
+<td>10</td>
+<td>50.00</td>
+<td>2.13</td>
+<td>—</td>
+<td>—</td>
+<td>89.23</td>
+</tr>
+<tr class="even">
+<td>8996</td>
+<td>高力</td>
+<td>20231219</td>
+<td>727</td>
+<td>17</td>
+<td>16</td>
+<td>15</td>
+<td>11</td>
+<td>63.60</td>
+<td>5.75</td>
+<td>94.06</td>
+<td>0.06</td>
+<td>96.23</td>
+</tr>
+<tr class="odd">
+<td>6285</td>
+<td>啟碁</td>
+<td>20231219</td>
+<td>727</td>
+<td>18</td>
+<td>16</td>
+<td>11</td>
+<td>10</td>
+<td>40.00</td>
+<td>-3.83</td>
+<td>90.09</td>
+<td>52.58</td>
+<td>93.78</td>
+</tr>
+<tr class="even">
+<td>2337</td>
+<td>旺宏</td>
+<td>20231219</td>
+<td>727</td>
+<td>16</td>
+<td>16</td>
+<td>11</td>
+<td>11</td>
+<td>63.60</td>
+<td>2.38</td>
+<td>—</td>
+<td>—</td>
+<td>94.73</td>
+</tr>
+<tr class="odd">
+<td>2347</td>
+<td>聯強</td>
+<td>20231219</td>
+<td>727</td>
+<td>20</td>
+<td>19</td>
+<td>4</td>
+<td>7</td>
+<td>57.10</td>
+<td>0.41</td>
+<td>31.36</td>
+<td>1.31</td>
+<td>78.49</td>
+</tr>
+<tr class="even">
+<td>2049</td>
+<td>上銀</td>
+<td>20231219</td>
+<td>727</td>
+<td>17</td>
+<td>17</td>
+<td>14</td>
+<td>15</td>
+<td>40.00</td>
+<td>-0.99</td>
+<td>94.53</td>
+<td>2.47</td>
+<td>94.54</td>
+</tr>
+<tr class="odd">
+<td>2027</td>
+<td>大成鋼</td>
+<td>20231219</td>
+<td>727</td>
+<td>16</td>
+<td>14</td>
+<td>6</td>
+<td>10</td>
+<td>60.00</td>
+<td>0.25</td>
+<td>83.33</td>
+<td>0.44</td>
+<td>81.88</td>
+</tr>
+<tr class="even">
+<td>7750</td>
+<td>新代</td>
+<td>20250917</td>
+<td>304</td>
+<td>5</td>
+<td>3</td>
+<td>4</td>
+<td>12</td>
+<td>33.30</td>
+<td>-3.08</td>
+<td>95.83</td>
+<td>3.61</td>
+<td>95.39</td>
+</tr>
+</tbody>
+</table></div>
+</section><section id="files"><h2>七、檔案及重算</h2><ul>
+<li>waves.csv 保留每波代號、日期、序號、急跌、盤中高價、RSI6、十日最低收盤相對盤高%、最早提前日、前後可用日數，以及各日相對 T 收盤的還原報酬%。lead 只記錄 2026 年觸發，其他留空。</li>
+<li>trades.csv 為 2025 驗證、2026 測試的兩方向選定門檻交易，含進出日期、分數、股票原方向報酬、淨報酬及一價標記。個股路徑存於 series00 至 series09 的 JSON，分組按需載入。各列依序為日期、以期末為 100 的還原收盤指數、加權、RSI6、量比、外資與投信五日淨量比、融資與借賣五日變動量比、千張四週百分點變動。新版另附借券張、借賣張及逾千張持股占比。</li>
+<li>本節是靜態研究快照，無即時報價或自動交易。資料表與腳本同版。使用 Python、pandas 2.2.3、scikit-learn 1.8.0、NumPy 與 threadpoolctl。在 signals 目錄執行 <code>python build.py 路徑/matrix.csv</code>。輸入需自行從上述來源備妥，未散布原始券商資料。依 universe.json 排序後逐股按日遞增，k 代號、date 用 YYYYMMDD、o h l c 原始四價、v 成交張、m 融資張、s 融券張、f t d 外資投信自營整張淨買、factor 當日除權息銜接倍數（一般為 1）、sold 借券賣出餘額張、big 落後一期交易日的千張四週百分點變動、idx 加權收盤。不可把未知資料填 0。</li>
+</ul>
+</section><a class="up" href="#top">↑ 回到頁首</a></article></div></main>
+<script>
+const rows=[...document.querySelectorAll('#stocks tbody tr')];
+document.getElementById('lookup').oninput=e=>{
+ const q=e.target.value.trim().toUpperCase();
+ for(const r of rows)r.hidden=!(r.cells[0].textContent+r.cells[1].textContent).toUpperCase().includes(q);
+ document.getElementById('matches').textContent=rows.filter(r=>!r.hidden).length+' 檔'
+};
+document.getElementById('print').onclick=()=>window.print();
+const links=[...document.querySelectorAll('nav a')],sections=[...document.querySelectorAll('section')];
+function mark(){
+ const here=sections.filter(s=>s.getBoundingClientRect().top<=110).pop()||sections[0];
+ for(const a of links)if(a.hash==='#'+here.id)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current')
+}
+window.addEventListener('scroll',mark,{passive:true});mark()
+</script></body></html>
