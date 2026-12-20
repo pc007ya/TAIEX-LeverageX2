@@ -1,5 +1,6 @@
 """Increment the close-only panel. Run from signals/. No broker integration."""
 from risk import *
+import v7
 import csv,io,time,os
 from datetime import datetime,timedelta
 from zoneinfo import ZoneInfo
@@ -83,7 +84,11 @@ def advance(s,d,idx,tables,ex):
    raise ValueError('review price or corporate action '+k)
   fresh[k]=[d,o,h,l,c,val('P',2,1000),val('M',6),val('M',12),*[val('I',i,1000) for i in [4,10,11]],factor,val('S',12,1000),idx,val('L',5,1000),*week(s,k,d)]
  if len(fresh)<70:raise ValueError('insufficient valid closes')
- for k,row in fresh.items():s['bars'][k]=(s['bars'][k]+[row])[-85:]
+ for k,row in fresh.items():
+  s['bars'][k]=(s['bars'][k]+[row])[-85:]
+  t=tables['P'][k]
+  s['money'][k][d]=[int(num(t[4])),int(num(t[2]))]
+  s['money'][k]={a:b for a,b in s['money'][k].items() if a>=s['bars'][k][0][0]}
  s['date']=d
 def rnd(v,n=2):return None if pd.isna(v) or not np.isfinite(v) else round(float(v),n)
 def score(r,cols,fit):
@@ -112,6 +117,7 @@ def panel(s):
    mg=delta('m',5),sold=delta('sold',5),sale=rnd(r.sold),loan=rnd(r.loan),loan5=delta('loan',5),loan60=delta('loan',60),sold60=delta('sold',60),
    pct=pct,w1=w1,big=big,r5=rnd(r.r5),ridge=score(r,B,ridge) if r.near else None,
    regime=bool(breadth<50 and r.r5>15 and r[F].notna().all()),watch=bool(pd.notna(r.big) and pd.notna(r.borrow) and r.borrow>0 and breadth<50 and r.r5>15 and r[F].notna().all()),**scores)
+  rows[k].update(v7.liveinfo(s['bars'][k],s['money'][k],s['minutes'][k]))
  return dict(cut=s['date'],weekly=s['weeklyDate'],breadth=rnd(breadth),count=len(xs),rows=rows)
 # Keep the first observed candidate fixed. Simulate V6 even when live permission is off.
 LOG='signal k status entry price tp sl exit cover_adj gross cost net'.split()
@@ -161,8 +167,11 @@ def run():
  p=None
  for d in sorted(dates):
   if s['date']<d<=today:
-   advance(s,d,dates[d],*reports(d));p=panel(s);track(s,p,log)
- if not p:p=panel(s);track(s,p,log)
+   advance(s,d,dates[d],*reports(d))
+   v7.update_minute(s,d);p=panel(s);track(s,p,log);v7.forward7(s,p)
+ if not p:
+  v7.update_minute(s,s['date']);p=panel(s);track(s,p,log);v7.forward7(s,p)
+ print('verified V7 sessions',sum(bool(r.get('minute7')) for r in p['rows'].values()))
  print('close',p['cut'],'weekly',p['weekly'],'stocks',p['count'],'forward',p['forward'])
  if (pd.Timestamp(today)-pd.Timestamp(p['weekly'])).days>9:print('::warning::Stale weekly positions')
  publish(s,p,log)

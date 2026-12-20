@@ -4,7 +4,7 @@ const date=d=>d?String(d).replace(/(....)(..)(..)/,'$1/$2/$3'):'—';
 const get=async file=>{const r=await fetch(file);if(!r.ok)throw Error(file);return r.json()};
 let live,data,rows,shown=[],key='2395',prof,points=[],wave,token=0;const cache={};
 const specs=[
- ['V6 追蹤','watch'],['高點預警','warn',90,'alert'],['空方 V1','short',90,'dn'],['多方 V1','long',95,'up'],
+ ['V6 追蹤','watch'],['V7 研究','v7'],['漲停狀態','limit7'],['整日均價','dayVW'],['60 日成本','cost60'],['成本乖離 %','dev60',15,'alert'],['籌碼分 / 4','chips7',2,'alert'],['高點預警','warn',90,'alert'],['空方 V1','short',90,'dn'],['多方 V1','long',95,'up'],
  ['收盤價','c'],['五日漲幅 %','r5'],['借賣Δ5 張','sold'],['千張占比 %','pct'],['千張Δ週 pp','w1'],['千張Δ4週 pp','big'],
  ['RSI6','rsi',80,'alert'],['量比','vol',1.5,'alert'],['5日乖離 %','bias',10,'alert'],
  ['外資5日 張','f'],['投信5日 張','t5'],['融資Δ5 張','mg'],['借券餘額 張','loan'],['借券Δ5 張','loan5'],['借券Δ60 張','loan60'],['借賣餘額 張','sale'],['借賣Δ60 張','sold60'],
@@ -12,6 +12,8 @@ const specs=[
  ['三年波峰','waves'],['V1 歷史筆數','testN'],['V1 勝率 %','testWin'],['V1 筆均 %','testMean']];
 function value(x,f){
  if(f==='watch')return x.halt?'缺報價':x.watch?'觀察':x.regime?'僅 V3':'—';
+ if(f==='v7')return x.halt||x.v7==null?'—':x.v7?'確認':x.proxy7&&!x.minute7?'待分鐘線':x.minute7?.invalid?'曾失效':x.proxy7?'未確認':'—';
+ if(f==='limit7')return x.halt||!x.hit7?'—':x.c===x.cap7?'收漲停':x.minute7?.firstOpen?'開板收低':'觸頂收低';
  if(f==='waves')return x.hist.length;
  const v=x[f];if(v==null)return null;
  if(f==='broken')return ['守住','破一線','破兩線'][v];
@@ -22,6 +24,7 @@ function value(x,f){
 function cell(x,[_,f,t,color]){
  const v=value(x,f);if(v==null)return '—';
  let tone=t!=null?(v>=t?color:'dim'):null;
+ if(f==='v7'&&x.v7)tone='dn';
  if(f==='watch'&&x.watch)tone='alert';
  if(f==='big'||f==='f'||f==='t5'||f==='w1')tone=v>0?'up':v<0?'dn':'dim';
  if(f==='mg'||f==='sold')tone=v>0?'alert':'dim';
@@ -32,7 +35,7 @@ function cell(x,[_,f,t,color]){
 function drawGrid(){
  const filter=$('filter').value,sort=$('sort').value,query=$('search').value.toUpperCase().trim().split(/[ ,，、]+/).filter(Boolean);
  shown=data.order.filter(k=>{
-  let r=rows[k];return (!query.length||query.some(q=>(k+r.name).toUpperCase().includes(q)))&&(!$('sector').value||r.cat===$('sector').value)&&({all:true,watch:r.watch,new:!!r.t,weak:r.broken>0,warn:r.warn>=90,short:r.short>=90,long:r.long>=95}[filter])
+  let r=rows[k];return (!query.length||query.some(q=>(k+r.name).toUpperCase().includes(q)))&&(!$('sector').value||r.cat===$('sector').value)&&({all:true,hit7:r.hit7,proxy7:r.proxy7,v7:r.v7,watch:r.watch,new:!!r.t,weak:r.broken>0,warn:r.warn>=90,short:r.short>=90,long:r.long>=95}[filter])
  });
  if(sort!=='rank')shown.sort((a,b)=>((rows[b][sort]??-1e9)-(rows[a][sort]??-1e9))||((rows[b].warn??-1)-(rows[a].warn??-1)));
  $('count').textContent='顯示 '+shown.length+' / 76 檔';
@@ -105,6 +108,8 @@ async function init(){
    const {name,cat,hist,pending,file,testN,testWin,testMean}=d.rows[k];
    rows[k]={name,cat,hist,pending,file,testN,testWin,testMean,...live.rows[k]};
   }
+  const list=Object.values(rows);
+  $('v7now').textContent='當日分鐘線 '+list.filter(r=>r.minute7).length+'/76 檔　觸漲停 '+list.filter(r=>r.hit7).length+' 檔　V7 確認 '+list.filter(r=>r.v7).length+' 檔';
   $('stamp').textContent='台股研究　／　收盤 '+date(live.cut)+'　集保 '+date(live.weekly);
   $('breadth').textContent=fmt(live.breadth)+'%';
   $('tracking').textContent=Object.values(rows).filter(r=>r.watch).length+' 檔';

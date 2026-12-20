@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>V7 漲停開板與 VWAP 回測｜台股 76 檔</title>
+<link href="signals.css?v=7" rel="stylesheet"><script src="v7-report.js" defer></script>
+<style>
+main{max-width:1240px}h1{font-size:clamp(23px,3vw,32px)}#path{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:14px 0}#path div{padding:8px;background:#edf5f7;border-radius:9px;font-size:13px}#path b{display:block;font-size:18px}#path div:last-child{background:#fff3df}canvas{display:block;width:100%;height:252px;touch-action:pan-y}#point{padding:6px 10px;background:#eff7f7;border-radius:8px}#range{width:100%;padding:0;accent-color:#09756a}#info{font-size:16px;color:#193d50}td,th{min-width:72px}td:nth-child(4){font-weight:750}li{margin:8px 0}ol{padding-left:24px}#bench tr:last-child td{background:#fff5de}#bench tr:first-child td{background:#ddf3ef}#method a{display:inline-block}summary{font-weight:700}#status7{color:#f9d694}section small{color:#376676}#desk{font-size:14px}
+@media(max-width:760px){nav{flex-wrap:wrap}nav a{padding:5px 6px}#path{grid-template-columns:repeat(4,1fr)}#path div{font-size:12px;padding:5px}#path b{font-size:16px}#point{font-size:13px}section,header{padding:13px}main{padding:10px}td,th{padding:6px;font-size:13px}td:first-child,th:first-child{min-width:96px;max-width:122px;white-space:normal}canvas{height:210px}.stats div{padding:8px}.stats{grid-template-columns:repeat(2,1fr)}}
+</style></head>
+<body><main>
+<nav><a href="./">← 多空訊號</a><a href="#replay">分鐘回放</a><a href="#comparison">扣成本比較</a><a href="#method">條件與資料</a><a href="method.html">V6 方法</a></nav>
+<header><small>台股 76 檔　／　2023.12.19 – 2026.12.18</small>
+<h1>V7　漲停開板後，反彈能否站回 VWAP？</h1>
+<div class="stats"><div>完整分鐘線股日<strong>228 / 54,150</strong></div><div>候選股日已核對<strong>0 / 46</strong></div><div>V6 每筆淨報酬<strong>+0.088%</strong></div><div>V7 每筆淨報酬<strong>待補資料</strong></div></div>
+<p id="status7">分鐘線僅涵蓋 2026/12/16–18。日線候選分批出場平均 −0.434%，仍無法判定盤中條件能否改善績效。</p>
+</header>
+<section id="replay"><div class="bar"><div><small>01　／　觸漲停案例</small><h2>從開板到收盤</h2></div><select id="case" aria-label="日期與個股"></select></div>
+<div id="path"></div><div class="bar"><b id="ticker"></b><span><b class="teal">━ 分鐘收盤</b>　<b class="orange">━ 估算 VWAP</b></span></div>
+<canvas id="chart" role="img" aria-label="當日價格與累積成交量加權均價相對漲停價的百分比"></canvas>
+<input type="range" id="range" aria-label="檢視盤中時間" min="0" step="1"><div id="point"></div>
+<p id="info" aria-live="polite"></p><div id="desk"></div>
+<p>上方顯示首次觸頂、整根漲停、開板，以及首組反彈失敗的時間。若沒有完整一組，僅列首次跌破。盤中站回均價會使先前訊號失效。折線每四根成交 K 取一點，另保留事件與末筆，判斷使用所有有成交的分鐘。</p>
+</section>
+<section id="comparison"><div class="bar"><div><small>02　／　每筆等名目空單</small><h2>相同費率下的進出場比較</h2></div>
+<select id="year" aria-label="回測年份"><option value="">2024–2026 合計</option><option>2024</option><option>2025</option><option>2026</option></select></div>
+<div class="scroll" tabindex="0"><table><thead><tr><th>進場條件與出場方式</th><th>筆數</th><th>淨勝率</th><th>每筆淨利</th><th>毛利</th><th>成本</th><th>最差一筆</th><th>高成本淨利</th><th>進場日數</th><th>排除一價日後</th></tr></thead><tbody id="bench"></tbody></table></div>
+<p id="delta"></p><p>全期 45 筆日線籌碼雙分批交易有 39 筆集中在 2026 年。V6 固定出場按進場日等權後為 −0.569%，多檔同日進場會影響結果。</p><p>日線各列依序加條件。前三列都使用 V6 進場，之後改為觸漲停後收低。不同出場日會影響下一筆能否進場。空白代表缺資料或無成熟樣本。表內百分比為每筆平均或指定統計值，無法當作投資組合報酬。</p>
+<details><summary>成交、停利停損與費用假設</summary>
+<p>收盤確認後隔日開盤放空。同股持倉期間不重複進場，最遲第 3 個交易日收盤回補。固定出場為跌 4% 停利、漲 7% 停損。分批停利用兩個半倉，分別跌 4% 和 8% 回補，停損均為 7%。雙分批將第一半停損收緊到 3.5%，第二半維持 7%。兩批從進場當天起獨立生效，與首批停利隔天才啟動第二批的舊試算不同。</p>
+<p>出場用日 K。跳空越過門檻按開盤價，同日高低皆觸及且先後不明時每批先停損。賣出稅 0.30%，手續費每邊 0.1425%，滑價每邊 0.10%，借券年費 3% 按各批含首尾曆日計。高成本改用滑價每邊 0.20% 及借券年費 10%。未驗證可借量、平盤下限制、排隊成交與召回。最後一欄剔除持有期最高等於最低的交易。</p>
+<p>沿用 V6 年度切分，訊號須有完整後五交易日，且第五日在當年 12/31 之前。2023 年底僅納入資料範圍。2026 已參與規則檢視，無獨立樣本外驗證。95% 區間按進場月重抽 5,000 次。</p></details></section>
+<section id="method"><small>03　／　盤後研究</small><h2>V7 如何確認反轉</h2>
+<ol><li><b>開板。</b>取昨收上漲 10% 依跳動單位向下取價。13:25 前，至少一根有成交的 1 分 K 高低都在漲停，之後有一根收低於漲停。沒有委託簿，無法確認整分鐘封單。</li>
+<li><b>跌破與反彈。</b>收盤由均價以上跌至其下。反彈收高、最高價達當時 VWAP 的 99.8% 以上，收盤仍在均價下，下一根成交 K 又收低。站回 VWAP 後須重新確認，重新鎖住則重看開板。收盤仍須有效。</li>
+<li><b>成本。</b>當日收盤低於整日成交金額 ÷ 股數，且比含當日的 60 交易日累計成交金額 ÷ 累計股數高至少 15%。這是市場換手均價，無法代表現有股東的持有成本。跨價格調整或資料不足的視窗不計。1,827 個觸漲停股日中，488 個無可用的 60 日成本，18 個無完整籌碼，兩者可能重疊。</li>
+<li><b>籌碼。</b>外資與投信五日合計賣超、融資五日增加、借券賣出餘額五日增加、當時可用的逾千張持股占比四週下降，各一分。四項齊備且至少兩分才通過。門檻均為研究假設。</li></ol>
+<p>富邦 MoneyDJ 分鐘線以每分鐘（高＋低＋收）÷ 3 乘成交量後累加，再除累計量，估算盤中 VWAP。只取完整 270 格且有量 K 合成的開高低收符合日線的資料，排除零量沿用價。尾盤最後一格標為 13:30。TWSE 日線成交範圍可能與盤中不同。籌碼沿用 V6 的證交所及集保資料。</p>
+<p id="scope7"></p><details><summary>逐檔查看公開分鐘線缺口與待查日期</summary><p>每檔目前可用 2026/12/16–18。資料源僅提供近期分鐘線，12/15 只有部分時段。FinMind 歷史分 K 需額外權限。下表「待補」是日線初篩通過、必須再用分鐘線確認的日期。</p><div class="scroll"><table><thead><tr><th>個股</th><th>日線股日</th><th>分鐘已驗</th><th>缺分鐘線</th><th>觸頂已驗 / 全部</th><th>候選待補日期</th></tr></thead><tbody id="gaps"></tbody></table></div></details><div class="controls"><a href="v7-missing.csv" download>46 個待補股日</a><a href="v7-trades.csv" download>分批交易明細</a><a href="v7-events.csv" download>觸漲停事件</a><a href="v7-coverage.csv" download>76 檔覆蓋率</a></div>
+</section><section><small>04　／　與固定回測分開記錄</small><h2>盤後前瞻追蹤</h2><p id="forward7">讀取中…</p><div id="ledger"></div></section>
+</main></body></html>
