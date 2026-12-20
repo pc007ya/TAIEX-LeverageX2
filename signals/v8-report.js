@@ -7,7 +7,7 @@ const labels=Object.fromEntries(Array.from($('strategy').options,o=>[o.value,o.t
 const cache={},models=Object.keys(labels),costLabels=['收盤','當日均價','5 日','20 日','60 日','錨定均價'],colors=['#163548','#9ba9b5','#048679','#2567bf','#934eb3','#d17723'],hidden=new Set();
 let db,live,names,lines=[],filtered=[],trades=[],rev=0,chartVer=0,focus=0;
 async function get(file){
- if(!cache[file])cache[file]=fetch(file).then(r=>{if(!r.ok)throw Error(file);return file.endsWith('.csv')?r.text():r.json()});
+ if(!cache[file])cache[file]=fetch(file,file.endsWith("current.json")?{cache:"no-store"}:{}).then(r=>{if(!r.ok)throw Error(file);return file.endsWith('.csv')?r.text():r.json()});
  return cache[file]
 }
 function csvRows(body){
@@ -27,6 +27,13 @@ function showLive(){
  const pass={base:r.watch,probe:r.proxy7,daily8:r.daily8,weak8:r.daily8&&live.breadth<50,tf15:r.daily8&&r.ok15,both:r.v8};
  const missing=r.halt||(m.startsWith('base')?r.watch==null:m==='probe'?r.chips7==null||r.cost60==null:r.score8==null||(['tf15','both'].includes(m)&&r.daily8&&(r.ok15==null||m==='both'&&r.ok5==null)));
  put('company',k+' '+names[k].name);
+ put('chipTitle',date(live.cut)+'　近五日籌碼');
+ $('chipBody').innerHTML=[['sold','借券賣出'],['mg','融資'],['loan5','借券'],['f','外資'],['t5','投信']].map(([key,label])=>{
+  const amount=r[key],n=r[key+'Pct'],flow=key==='f'||key==='t5';
+  const lots=amount==null?'—':(amount>0?'+':'')+amount.toLocaleString('en-US',{maximumFractionDigits:2});
+  const rate='<span class="'+(n>0?'up':n<0?'dn':'dim')+'">'+pct(n,n&&Math.abs(n)<.005?4:2)+'</span>';
+  return '<tr><td>'+label+'</td><td>'+lots+'</td><td>'+(flow?'—':rate)+'</td><td>'+(flow?rate:'—')+'</td></tr>'
+ }).join('');
  put('nowCosts','最新收盤 '+fmt(r.c)+'　當日 '+fmt(r.vw1)+'　5 日 '+fmt(r.vw5)+'　20 日 '+fmt(r.vw20)+'　60 日 '+fmt(r.vw60x)+'　錨定 '+fmt(r.anchorVW)+'　60 日乖離 '+pct(r.dev8,2));
  const log=(m==='both'?live.v8log:m==='daily8'?live.daily8log:null);
  const done=log?.filter(z=>z.status==='DONE')||[];
@@ -134,7 +141,7 @@ async function run(){
  };
  window.addEventListener('resize',paint);await Promise.all([loadLines(),render()]);
  if(location.hostname==='pc007ya.github.io'){
-  try{const latest=await get('https://raw.githubusercontent.com/pc007ya/TAIEX-LeverageX2/main/signals/current.json');if(latest.cut>=live.cut&&latest.v8log&&Object.keys(db.files).every(k=>latest.rows[k])){live=latest;showLive()}}catch{ $('live').append('　顯示站內備份。') }
+  try{const latest=await get('https://raw.githubusercontent.com/pc007ya/TAIEX-LeverageX2/main/signals/current.json');if((latest.cut>live.cut||latest.cut===live.cut&&Object.values(latest.rows).some(row=>row.mgPct!=null))&&latest.v8log&&Object.keys(db.files).every(k=>latest.rows[k])){live=latest;showLive()}}catch{ $('live').append('　顯示站內備份。') }
  }
 }
 run().catch(e=>{put('headline','資料讀取失敗，請重新整理。');console.error(e)});

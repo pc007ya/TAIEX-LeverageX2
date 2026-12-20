@@ -1,7 +1,7 @@
 'use strict';
 const $=id=>document.getElementById(id),fmt=(n,d=2)=>n==null?'—':typeof n==='number'?n.toLocaleString('en-US',{maximumFractionDigits:d}):n;
 const date=d=>d?String(d).replace(/(....)(..)(..)/,'$1/$2/$3'):'—';
-const get=async file=>{const r=await fetch(file);if(!r.ok)throw Error(file);return r.json()};
+const get=async file=>{const r=await fetch(file,file==='current.json'?{cache:'no-store'}:{});if(!r.ok)throw Error(file);return r.json()};
 let live,data,rows,shown=[],key='2395',prof,points=[],wave,token=0;const cache={};
 const columns=[
  ['V8 研究','v8'],['V8 日線 / 80','score8'],['V6 追蹤','watch'],['V7 研究','v7'],['漲停狀態','limit7'],['整日均價','dayVW'],['5 日成本','vw5'],['20 日成本','vw20'],['60 日成本 V8','vw60x'],['錨定成本','anchorVW'],['V8 乖離 %','dev8'],['60 日成本 V7','cost60'],['成本乖離 %','dev60',15,'alert'],['籌碼分 / 4','chips7',2,'alert'],['高點預警','warn',90,'alert'],['空方 V1','short',90,'dn'],['多方 V1','long',95,'up'],
@@ -13,7 +13,7 @@ const columns=[
 const fields=Object.fromEntries(columns.map(c=>[c[1],c]));
 fields.chip8=['籌碼 / 30','chip8'];fields.regime=['弱市急漲','regime'];
 const versions={
- '8':['v8 score8 c chip8 dev8 dayVW vw5 vw20 vw60x anchorVW rsi vol f t5 mg sold big','daily8 v8','score8 dev8 sold rsi','日線 80 分中須達 50 分，另檢查籌碼、成本乖離與轉弱條件。盤中確認需通過 15 分和 5 分 K。','v8.html','成本線與回測'],
+ '8':['v8 score8 c chip8 dev8 dayVW vw5 vw20 vw60x anchorVW rsi vol f t5 mg sold big','daily8 v8','score8 dev8 sold rsi','日線 80 分中須達 50 分，另檢查籌碼、成本乖離與轉弱條件。盤中確認需通過 15 分和 5 分 K。','v8.html?ui=84','成本線與回測'],
  '7':['v7 limit7 c dayVW cost60 dev60 chips7 vol f t5 mg sold big','hit7 proxy7 v7','hit7 dev60 sold','漲停後收低於成交均價，60 日乖離至少 15%，四項籌碼至少符合兩項，再看開板與反彈失敗。','v7.html','開板回放'],
  '6':['watch c r5 sold big f t5 mg loan loan5 loan60 sale sold60 pct w1','watch','watch sold r5','站上月線占比低於 50%、五日漲逾 15%、借賣五日增加，且大戶等必要資料完整。','#calc','費率試算'],
  '5':['','','','反彈限價，僅提供歷史回測。','method.html#summary','研究說明'],
@@ -30,15 +30,28 @@ const rateLabels={
  loan5:'借券5日餘額增減率 %',loan60:'借券60日餘額增減率 %'
 };
 const rateSort={f:'外資占量 %',t5:'投信占量 %',mg:'融資5日 %',sold:'借賣5日 %',sold60:'借賣60日 %',loan5:'借券5日 %',loan60:'借券60日 %'};
+let chipView='both';
+const chipNames={sold:'借券賣出',mg:'融資',f:'外資',t5:'投信',sold60:'借券賣出',loan5:'借券',loan60:'借券'};
 function rateHeading([label,f]){
  if(!rateLabels[f])return label;
- return label+'<span class="rateTitle" title="'+rateLabels[f]+'">'+(f==='f'||f==='t5'?'占成交量 %':'餘額增減 %')+'</span>'
+ const term=f.endsWith('60')?'60日':'5日',flow=f==='f'||f==='t5';
+ const unit=chipView==='lots'?(flow?'買賣超 張':'增減 張'):(flow?'占量 %':'增減 %');
+ return chipNames[f]+'<span class="rateTitle" title="'+rateLabels[f]+'">'+term+unit+'</span>'
 }
-function subRate(row,f){
- if(!rateLabels[f])return '';
- const n=row[f+'Pct'];
- const label=n==null?'—':(n>0?'+':'')+n.toFixed(n&&Math.abs(n)<.005?4:2)+'%';
- return '<span class="subRate '+(n>0?'up':n<0?'dn':'dim')+'" title="'+rateLabels[f]+'">'+label+'</span>'
+function rateCell(row,f){
+ const n=row[f+'Pct'],v=row[f];
+ const rate=n==null?'—':(n>0?'+':'')+n.toFixed(n&&Math.abs(n)<.005?4:2)+'%';
+ const lots=v==null?'—':(v>0?'+':'')+fmt(v)+' 張';
+ const tone=x=>x>0?'up':x<0?'dn':'dim';
+ const a='<strong class="subRate '+tone(n)+'" title="'+rateLabels[f]+'">'+rate+'</strong>';
+ const b='<span class="chipLots '+(chipView==='lots'?tone(v):'')+'">'+lots+'</span>';
+ return chipView==='lots'?b:chipView==='rate'?a:a+b
+}
+function changeChipView(view){
+ chipView=view;
+ for(const b of document.querySelectorAll('#ratesHint button'))b.setAttribute('aria-pressed',String(b.dataset.view===view));
+ const top=$('grid').scrollTop;
+ drawGrid();$('grid').scrollTop=top
 }
 function exportGrid(){
  const cols=specs.flatMap(s=>rateLabels[s[1]]?[s,[rateLabels[s[1]],s[1]+'Pct']]:[s]);
@@ -92,16 +105,17 @@ function value(x,f){
  return v;
 }
 function cell(x,[_,f,t,color]){
+ if(rateLabels[f])return rateCell(x,f);
  const v=value(x,f);if(v==null)return '—';
  let tone=t!=null?(v>=t?color:'dim'):null;
  if(f==='v8'&&x.daily8)tone=x.v8?'dn':'alert';
  if(f==='v7'&&x.v7)tone='dn';
  if((f==='watch'&&x.watch)||(f==='regime'&&x.regime))tone='alert';
- if(f==='big'||f==='f'||f==='t5'||f==='w1')tone=v>0?'up':v<0?'dn':'dim';
- if(f==='mg'||f==='sold')tone=v>0?'alert':'dim';
+ if(f==='big'||f==='w1')tone=v>0?'up':v<0?'dn':'dim';
+
  if(f==='broken')tone=x[f]?'dn':'dim';
  if(f==='weak')tone=x[f]?'alert':'dim';
- return (tone?'<span class="'+tone+'">● </span>':'')+fmt(v,t?1:2)+subRate(x,f)
+ return (tone?'<span class="'+tone+'">● </span>':'')+fmt(v,t?1:2)
 }
 function drawGrid(){
  const filter=$('filter').value,sort=$('sort').value,query=$('search').value.toUpperCase().trim().split(/[ ,，、]+/).filter(Boolean);
@@ -110,7 +124,10 @@ function drawGrid(){
  });
  if(sort!=='rank')shown.sort((a,b)=>((rows[b][sort]??-1e9)-(rows[a][sort]??-1e9))||((rows[b].warn??-1)-(rows[a].warn??-1)));
  $('count').textContent='顯示 '+shown.length+' / 76 檔';
- $('grid').innerHTML=shown.length?'<table><thead><tr><th scope="col">個股 · '+date(live.cut).slice(5)+'</th>'+specs.map(s=>'<th scope="col">'+rateHeading(s)+'</th>').join('')+'</tr></thead><tbody>'+shown.map(k=>'<tr data-id="'+k+'"><td><button data-k="'+k+'"><small>'+k+'</small>'+rows[k].name+'</button></td>'+specs.map(s=>'<td>'+cell(rows[k],s)+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'<p>　目前沒有符合條件的股票。</p>';
+ // Keep the existing export schema independent of the compact screen order.
+ const priority=['sold','mg','f','t5'];
+ const visible=[...priority.filter(f=>specs.includes(fields[f])).map(f=>fields[f]),...specs.filter(s=>!priority.includes(s[1]))];
+ $('grid').innerHTML=shown.length?'<table><thead><tr><th scope="col">個股 · '+date(live.cut).slice(5)+'</th>'+visible.map(s=>'<th scope="col">'+rateHeading(s)+'</th>').join('')+'</tr></thead><tbody>'+shown.map(k=>'<tr data-id="'+k+'"><td><button data-k="'+k+'"><small>'+k+'</small>'+rows[k].name+'</button></td>'+visible.map(s=>'<td>'+cell(rows[k],s)+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'<p>　目前沒有符合條件的股票。</p>';
  $('grid').scrollTop=0;
  $('csv').disabled=!shown.length;$('grid').scrollLeft=0;mark()
 }
@@ -199,7 +216,7 @@ async function init(){
  if(location.hostname==='pc007ya.github.io'){
   fetch(remote,{cache:'no-store',signal:AbortSignal.timeout(8500)}).then(r=>r.json()).then(q=>{
    if(!/^\d{8}$/.test(q.cut)||!/^\d{8}$/.test(q.weekly)||!q.forward||!d.order.every(k=>q.rows[k]))throw Error('invalid');
-   if(q.cut>b.cut||(q.cut===b.cut&&q.weekly>=b.weekly)){live=q;apply();drawGrid()}
+   if(q.cut>b.cut||(q.cut===b.cut&&q.weekly>=b.weekly&&d.order.some(k=>q.rows[k].mgPct!=null))){live=q;apply();drawGrid()}
    $('status').textContent+=' 已核對 GitHub 最新檔。';
   }).catch(()=>{$('status').textContent+=' 無法核對最新檔，顯示站內備份。'})
  }
@@ -207,10 +224,11 @@ async function init(){
  $('stock').innerHTML=data.order.map(k=>'<option value="'+k+'">'+k+' '+rows[k].name+'</option>').join('');
  $('perf').innerHTML='<table><thead><tr>'+['五日策略','筆數','勝率 %','平均淨利 %','中位 %','最差 %'].map(s=>'<th>'+s+'</th>').join('')+'</tr></thead><tbody>'+d.performance.filter(r=>r[0]===2026&&(!r[2]||r[2]===d.chosen[r[1]])).map(r=>'<tr><td>'+(r[1]==='short'?'空方':'多方')+(r[2]?' ≥ '+r[2]:' 基準')+'</td>'+r.slice(3,8).map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
  for(let id of ['filter','sector','search','sort'])$(id).oninput=drawGrid;
+ for(const btn of document.querySelectorAll('#ratesHint button'))btn.onclick=()=>changeChipView(btn.dataset.view);
  $('prev').onclick=()=>$('grid').scrollBy({left:-Math.max(100,$('grid').clientWidth-140),behavior:'smooth'});
  $('next').onclick=()=>$('grid').scrollBy({left:Math.max(100,$('grid').clientWidth-140),behavior:'smooth'});
  $('grid').onclick=e=>{let el=e.target.closest('[data-id]');if(el)stock(el.dataset.id,true)};
- $('reset').onclick=()=>{$('search').value=$('sector').value='';$('filter').value='all';$('sort').selectedIndex=0;drawGrid()};
+ $('reset').onclick=()=>{$('search').value=$('sector').value='';$('filter').value='all';$('sort').selectedIndex=0;changeChipView('both')};
  $('stock').onchange=e=>stock(e.target.value);$('wave').onchange=changeWave;
  $('center').onclick=()=>{$('cursor').value=0;draw()};$('cursor').oninput=draw;$('metric').onchange=draw;
  $('plot').onpointermove=$('plot').onclick=e=>{if(!points.length)return;let r=$('plot').getBoundingClientRect(),lo=+$('cursor').min,hi=+$('cursor').max;$('cursor').value=Math.round(lo+(hi-lo)*(e.clientX-r.left-51)/(r.width-68));draw()};
