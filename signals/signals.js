@@ -24,6 +24,27 @@ const versions={
 };
 const filterText={all:'全部訊號',daily8:'日線候選',v8:'盤中確認',hit7:'觸漲停',proxy7:'日線候選',v7:'收盤確認',watch:'符合觀察',regime:'弱市急漲',ridge:'籌碼空方',warn:'高點預警',short:'空方研究',long:'多方研究',new:'近期創高',weak:'收破任一線'};
 const sortText={score8:'日線分數',dev8:'成本乖離',dev60:'成本乖離',sold:'借賣增量',rsi:'RSI',rank:'市值順序',r5:'五日漲幅',watch:'觀察優先',hit7:'觸漲停優先',regime:'弱市急漲優先',ridge:'空方分位',short:'空方優先',long:'多方優先',warn:'預警優先'};
+const rateLabels={
+ f:'外資5日買賣超占成交量 %',t5:'投信5日買賣超占成交量 %',
+ mg:'融資5日餘額增減率 %',sold:'借券賣出5日餘額增減率 %',sold60:'借券賣出60日餘額增減率 %',
+ loan5:'借券5日餘額增減率 %',loan60:'借券60日餘額增減率 %'
+};
+const rateSort={f:'外資占量 %',t5:'投信占量 %',mg:'融資5日 %',sold:'借賣5日 %',sold60:'借賣60日 %',loan5:'借券5日 %',loan60:'借券60日 %'};
+function rateHeading([label,f]){
+ if(!rateLabels[f])return label;
+ return label+'<span class="rateTitle" title="'+rateLabels[f]+'">'+(f==='f'||f==='t5'?'占成交量 %':'餘額增減 %')+'</span>'
+}
+function subRate(row,f){
+ if(!rateLabels[f])return '';
+ const n=row[f+'Pct'];
+ const label=n==null?'—':(n>0?'+':'')+n.toFixed(n&&Math.abs(n)<.005?4:2)+'%';
+ return '<span class="subRate '+(n>0?'up':n<0?'dn':'dim')+'" title="'+rateLabels[f]+'">'+label+'</span>'
+}
+function exportGrid(){
+ const cols=specs.flatMap(s=>rateLabels[s[1]]?[s,[rateLabels[s[1]],s[1]+'Pct']]:[s]);
+ save('signals_V'+version+'_'+live.cut,[['代號','名稱',...cols.map(s=>s[0])],
+  ...shown.map(k=>[k,rows[k].name,...cols.map(s=>value(rows[k],s[1]))])])
+}
 let specs=[],version='8';
 function totals(){
  const list=Object.values(rows),count=fn=>list.filter(fn).length+' 檔';
@@ -44,7 +65,9 @@ function selectVersion(v){
  const opts=(str,map)=>str.split(' ').filter(Boolean).map(f=>new Option(map[f],f));
  specs=cols.split(' ').filter(Boolean).map(f=>fields[f]);
  $('filter').replaceChildren(...opts('all '+filters,filterText));
- $('sort').replaceChildren(...opts(sorts+' rank',sortText));
+ const rates=specs.map(s=>s[1]).filter(f=>rateLabels[f]);
+ $('ratesHint').hidden=!rates.length;
+ $('sort').replaceChildren(...opts(sorts+' rank',sortText),...rates.map(f=>new Option(rateSort[f],f+'Pct')));
  $('gridTitle').textContent='V'+v+' 逐股燈號';
  $('detail').href=url;$('detail').textContent=label+' →';
  $('how').textContent=help;
@@ -78,7 +101,7 @@ function cell(x,[_,f,t,color]){
  if(f==='mg'||f==='sold')tone=v>0?'alert':'dim';
  if(f==='broken')tone=x[f]?'dn':'dim';
  if(f==='weak')tone=x[f]?'alert':'dim';
- return (tone?'<span class="'+tone+'">● </span>':'')+fmt(v,t?1:2)
+ return (tone?'<span class="'+tone+'">● </span>':'')+fmt(v,t?1:2)+subRate(x,f)
 }
 function drawGrid(){
  const filter=$('filter').value,sort=$('sort').value,query=$('search').value.toUpperCase().trim().split(/[ ,，、]+/).filter(Boolean);
@@ -87,7 +110,7 @@ function drawGrid(){
  });
  if(sort!=='rank')shown.sort((a,b)=>((rows[b][sort]??-1e9)-(rows[a][sort]??-1e9))||((rows[b].warn??-1)-(rows[a].warn??-1)));
  $('count').textContent='顯示 '+shown.length+' / 76 檔';
- $('grid').innerHTML=shown.length?'<table><thead><tr><th scope="col">個股 · '+date(live.cut).slice(5)+'</th>'+specs.map(s=>'<th scope="col">'+s[0]+'</th>').join('')+'</tr></thead><tbody>'+shown.map(k=>'<tr data-id="'+k+'"><td><button data-k="'+k+'"><small>'+k+'</small>'+rows[k].name+'</button></td>'+specs.map(s=>'<td>'+cell(rows[k],s)+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'<p>　目前沒有符合條件的股票。</p>';
+ $('grid').innerHTML=shown.length?'<table><thead><tr><th scope="col">個股 · '+date(live.cut).slice(5)+'</th>'+specs.map(s=>'<th scope="col">'+rateHeading(s)+'</th>').join('')+'</tr></thead><tbody>'+shown.map(k=>'<tr data-id="'+k+'"><td><button data-k="'+k+'"><small>'+k+'</small>'+rows[k].name+'</button></td>'+specs.map(s=>'<td>'+cell(rows[k],s)+'</td>').join('')+'</tr>').join('')+'</tbody></table>':'<p>　目前沒有符合條件的股票。</p>';
  $('grid').scrollTop=0;
  $('csv').disabled=!shown.length;$('grid').scrollLeft=0;mark()
 }
@@ -192,7 +215,7 @@ async function init(){
  $('center').onclick=()=>{$('cursor').value=0;draw()};$('cursor').oninput=draw;$('metric').onchange=draw;
  $('plot').onpointermove=$('plot').onclick=e=>{if(!points.length)return;let r=$('plot').getBoundingClientRect(),lo=+$('cursor').min,hi=+$('cursor').max;$('cursor').value=Math.round(lo+(hi-lo)*(e.clientX-r.left-51)/(r.width-68));draw()};
  $('export').onclick=()=>save(key+'_'+wave[0],[['日序','日期','個股%','加權%','RSI6','量比','外資%','投信%','融資%','借賣%','千張Δ4週pp','借券張','借賣張','千張占比%'],...windowData().map((v,i)=>[i+(+$('cursor').min),...v.map(n=>n==null?null:+n.toFixed(4))])]);
- $('csv').onclick=()=>save('signals_V'+version+'_'+live.cut,[['代號','名稱',...specs.map(s=>s[0])],...shown.map(k=>[k,rows[k].name,...specs.map(s=>value(rows[k],s[1]))])]);
+ $('csv').onclick=exportGrid;
  window.onresize=()=>{draw();compare()};drawGrid();compare();await stock(key)
 }
 const benchRows=[

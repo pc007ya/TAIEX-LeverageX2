@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>多空訊號｜台股 76 檔</title><link href="signals.css?v=8.2" rel="stylesheet"><script src="signals.js?v=8.2" defer></script><script src="calculator.js" defer></script><script src="report-data.js" defer></script></head>
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>多空訊號｜台股 76 檔</title><link href="signals.css?v=8.3" rel="stylesheet"><script src="signals.js?v=8.3" defer></script><script src="calculator.js" defer></script><script src="report-data.js" defer></script></head>
 <body><main>
 <nav aria-label="工具分頁"><a href="../">台股面板</a><a href="../tracking/">累積報酬</a><a href="../positioning/">外資與 ETF</a><a href="../crossmarket/">跨市場與估值</a><a href="../rotation/">資金輪動</a><a href="./" aria-current="page">多空訊號</a></nav>
 <header><div class="bar"><div><small id="stamp">台股研究　／　讀取盤後資料…</small><h1>多空訊號</h1></div><a class="action" href="method.html">方法與資料 →</a></div>
@@ -10,8 +10,9 @@
 <section id="panel"><div class="bar"><h2 id="gridTitle">逐股燈號</h2><div id="count" role="status">讀取中…</div></div>
 <div class="controls"><input type="search" id="search" aria-label="搜尋代號或名稱" placeholder="代號或名稱，可空格多選"><select id="sector" aria-label="產業"><option value="">全部產業</option></select><select id="filter" aria-label="燈號篩選"></select><select id="sort" aria-label="排序"></select><button id="reset">重設</button><button id="csv">下載篩選 CSV</button></div>
 <div class="bar"><p class="legend">左右滑動看指標，點股名看波峰</p><div><button id="prev" aria-label="向左捲動">←</button> <button id="next" aria-label="向右捲動">→</button></div></div>
+<p class="rateHint" id="ratesHint" hidden>張數下方顯示百分比。融資、借賣與借券看餘額增減率，外資與投信看五日買賣超占成交量。</p>
 <div id="grid" class="scroll" tabindex="0" aria-label="個股逐列、指標逐欄"></div>
-<details><summary>如何讀燈號</summary><p id="how"></p><p><span class="up">● 多方</span>　<span class="dn">● 空方</span>　<span class="alert">● 預警／變化</span>　灰色未達門檻，— 不適用或缺資料。</p><p>每列一檔，左右滑動看指標，點股名看波峰。分位不代表勝率。法人為近五日累計，融資、借賣與借券為餘額變化。千張持股顯示最新公告，模型採當時可取得的週報。借賣只計已賣出的券。</p></details></section>
+<details><summary>如何讀燈號</summary><p id="how"></p><p>融資、借券賣出（借賣）和借券的增減率＝餘額變動 ÷ 期初餘額 × 100%。Δ5、Δ60 分別與 5、60 個交易日前比較。外資、投信占量＝五日買賣超張數 ÷ 同期成交張數 × 100%。正值代表增加或買超，負值代表減少或賣超。分母為零或資料不足時，畫面顯示「—」，CSV 留空。千張持股占比變化沿用百分點（pp）。</p><p><span class="up">● 多方</span>　<span class="dn">● 空方</span>　<span class="alert">● 預警／變化</span>　灰色未達門檻，— 不適用或缺資料。</p><p>每列一檔，左右滑動看指標，點股名看波峰。分位不代表勝率。法人為近五日累計，融資、借賣與借券為餘額變化。千張持股顯示最新公告，模型採當時可取得的週報。借賣只計已賣出的券。</p></details></section>
 <section id="backtest" hidden><div class="bar"><h2>放空回測 · 2026 年</h2><a id="frictionLink" href="friction.csv" download>成本敏感度 CSV</a></div>
 <p>比較每筆空單的成本後報酬。停利、停損均從成交價計算。跳空越過門檻按開盤回補，盤中同觸先停損。<a id="exitsLink" href="method.html#exits">停利停損與跳空案例</a> 年度內可能同日多檔，不能將單筆報酬相加當作組合報酬。</p>
 <div class="scroll"><table><thead><tr><th>策略</th><th>停利 / 停損</th><th>最長持有</th><th>筆數</th><th>勝率</th><th>筆均淨報酬</th><th>最差一筆</th></tr></thead><tbody id="results"></tbody></table></div>

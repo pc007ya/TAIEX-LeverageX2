@@ -100,6 +100,21 @@ def score(r,cols,fit):
  if not np.isfinite(a).all():return None
  v=fit['b']+np.dot(np.clip((a-fit['mean'])/fit['std'],-3,3),fit['w'])
  return rnd(np.interp(v,fit['q'],np.linspace(0,100,1001)),3)
+def chip_rates(x,money):
+ # Balance deltas use the starting balance. Signed flows use the traded volume.
+ def ratio(a,b):
+  if pd.isna(a) or pd.isna(b) or not np.isfinite(a) or not np.isfinite(b) or b<=0:return None
+  return rnd(100*a/b,4)
+ def change(col,n):
+  if len(x)<=n:return None
+  prev=x[col].iloc[-n-1]
+  return ratio(x[col].iloc[-1]-prev,prev)
+ shares=[money.get(dt,[None,None])[1] for dt in x.date.tail(5)]
+ lots=sum(shares)/1000 if len(shares)==5 and all(v is not None and v>0 for v in shares) else None
+ return dict(mgPct=change('m',5),soldPct=change('sold',5),sold60Pct=change('sold',60),
+             loan5Pct=change('loan',5),loan60Pct=change('loan',60),
+             fPct=ratio(x.f.tail(5).sum(min_count=5),lots),
+             t5Pct=ratio(x.t.tail(5).sum(min_count=5),lots))
 def panel(s):
  model=read('scales.json');ridge=read('risk.json')['fit']
  xs={k:extra(features(pd.DataFrame(b,columns=C).assign(k=k))) for k,b in s['bars'].items() if b[-1][0]==s['date']}
@@ -121,6 +136,7 @@ def panel(s):
    mg=delta('m',5),sold=delta('sold',5),sale=rnd(r.sold),loan=rnd(r.loan),loan5=delta('loan',5),loan60=delta('loan',60),sold60=delta('sold',60),
    pct=pct,w1=w1,big=big,r5=rnd(r.r5),ridge=score(r,B,ridge) if r.near else None,
    regime=bool(breadth<50 and r.r5>15 and r[F].notna().all()),watch=bool(pd.notna(r.big) and pd.notna(r.borrow) and r.borrow>0 and breadth<50 and r.r5>15 and r[F].notna().all()),**scores)
+  rows[k].update(chip_rates(x,s['money'][k]))
   rows[k].update(v7.liveinfo(s['bars'][k],s['money'][k],s['minutes'][k]))
  return dict(cut=s['date'],weekly=s['weeklyDate'],breadth=rnd(breadth),count=len(xs),rows=rows)
 # Keep the first observed candidate fixed. Simulate V6 even when live permission is off.

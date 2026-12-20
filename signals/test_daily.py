@@ -94,3 +94,22 @@ class TestV8(unittest.TestCase):
   with self.assertRaises(ValueError):v8.intraday(q[:-1],5,[100,100,94,98])
   q[-1]=(265,98,101,98,101,1)
   self.assertFalse(v8.intraday(q,5,[100,101,94,101]))
+
+class TestChipRates(unittest.TestCase):
+ def test_units_and_lookback(self):
+  x=pd.DataFrame({'date':range(61),'m':[100]*60+[111],'sold':[10]*55+[20]*5+[15],
+                  'loan':[200]*60+[120],'f':[1]*61,'t':[-2]*61})
+  money={i:[0,20000] for i in range(56,61)}
+  self.assertEqual(chip_rates(x,money),dict(mgPct=11,soldPct=-25,sold60Pct=50,
+   loan5Pct=-40,loan60Pct=-40,fPct=5,t5Pct=-10))
+  x.loc[55,'m']=0;x.loc[55,'loan']=np.nan;x.loc[58,'f']=np.nan
+  rates=chip_rates(x,money)
+  for name in ('mgPct','loan5Pct','fPct'):self.assertIsNone(rates[name])
+  self.assertEqual(rates['loan60Pct'],-40)
+  self.assertIsNone(chip_rates(x,{})['t5Pct'])
+ def test_all_published_rates(self):
+  s=read('state.json');p=read('current.json')
+  for k,r in p['rows'].items():
+   if r.get('halt'):continue
+   rates=chip_rates(pd.DataFrame(s['bars'][k],columns=C),s['money'][k])
+   self.assertEqual({key:r[key] for key in rates},rates)

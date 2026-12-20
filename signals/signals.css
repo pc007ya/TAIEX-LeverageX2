@@ -7,3 +7,8 @@
 
 [hidden]{display:none!important}.modelBar{margin:3px 0 15px}.modelBar label{color:#bde2e1;font-size:14px;display:flex;align-items:center;gap:10px}.modelBar select{font-weight:650;font-size:16px;min-width:205px}.modelBar a{font-size:14px}#versionNote{margin:9px 0 4px}#grid td:first-child{z-index:1}
 @media(max-width:600px){.modelBar{gap:7px;margin:6px 0 11px}.modelBar label{font-size:0;display:block;flex:1}.modelBar select{width:100%;min-width:0;font-size:14px;padding:9px 5px}.modelBar a{font-size:13px;padding:8px}#panel .controls select{flex:1 1 100px;min-width:0}#versionNote{font-size:13px}}
+
+#grid .subRate,#grid .rateTitle{display:block;font-size:12px;line-height:1.4;font-weight:550;font-variant-numeric:tabular-nums}
+#grid .rateTitle{color:#466577;font-weight:400}
+#grid .subRate{padding-top:1px}
+#panel .rateHint{margin:2px 0 10px;font-size:13px;color:#4b6475}
