@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>多空訊號｜台股 76 檔</title><link href="signals.css" rel="stylesheet"><script src="signals.js" defer></script></head>
+<body><main>
+<nav aria-label="工具分頁"><a href="../">台股面板</a><a href="../tracking/">累積報酬</a><a href="../positioning/">外資與 ETF</a><a href="../crossmarket/">跨市場與估值</a><a href="../rotation/">資金輪動</a><a href="./" aria-current="page">多空訊號</a></nav>
+<header><div class="bar"><div><small>台股研究　／　2026.12.18 收盤快照</small><h1>多空訊號</h1></div><a class="action" href="https://github.com/pc007ya/TAIEX-LeverageX2/blob/main/signals/README.md">多空訊號邏輯、權重與資料範圍 ↗</a></div>
+<div class="stats"><div>固定研究名單<strong>76 檔</strong></div><div>三年已確認波峰<strong>1,224 波</strong></div><div>2026 空單勝率<strong>45.3% → 51.1%</strong></div><div>篩選後每筆平均淨報酬<strong>−0.81%</strong></div></div>
+<p>2026 年 800 筆模擬空單，勝率改善後仍平均虧損。燈號僅供研究，分位不是勝率。資料未即時更新。</p></header>
+<section><div class="bar"><h2>逐股燈號</h2><div id="count" role="status">讀取中…</div></div>
+<div class="controls"><input type="search" id="search" aria-label="搜尋代號或名稱" placeholder="代號或名稱，可空格多選"><select id="sector" aria-label="產業"><option value="">全部產業</option></select><select id="filter" aria-label="燈號篩選"><option value="all">全部訊號</option><option value="warn">高點預警</option><option value="short">空方研究</option><option value="long">多方研究</option><option value="new">近期創高</option><option value="weak">收破任一線</option></select><select id="sort" aria-label="排序"><option value="warn">預警優先</option><option value="rank">市值順序</option><option value="short">空方優先</option><option value="long">多方優先</option><option value="rsi">RSI 由高到低</option></select><button id="reset">重設</button><button id="csv">下載篩選 CSV</button></div>
+<div class="bar"><p class="legend"><span class="up">● 多方</span>　<span class="dn">● 空方</span>　<span class="alert">● 預警／變化</span>　灰色未達門檻，— 不適用或缺資料</p><div><button id="prev" aria-label="向左捲動">←</button> <button id="next" aria-label="向右捲動">→</button></div></div>
+<div id="grid" class="scroll" tabindex="0" aria-label="橫向個股訊號"></div>
+<p>橫向滑動，點股名看下方波峰。預警與空方限收盤距 20 日高點 8% 內。預警看未來 1 至 5 日是否出現急跌前的波峰，多空分數看次日開盤至第五日收盤的獲利可能性，兩者可能同時亮燈。</p>
+<details><summary>如何讀燈號</summary><p>黃燈預警 ≥90 分位，多方 ≥95，空方 ≥90。法人採五日累計張數，融資與借券賣出採五日餘額變動張數。大戶為逾千張持股占比的單週變化，單位為百分點。指標燈提供方向，沒有再加權。收破兩線指最新收盤同時低於最近六日內最後一次創高日低點與最新五日線。</p></details></section>
+<section id="review"><div class="bar"><h2 id="title">逐波回看</h2><div class="controls"><select id="stock" aria-label="個股"></select><select id="wave" aria-label="波峰日期"></select></div></div><div id="readout"></div>
+<div class="bar"><div class="controls"><select id="metric" aria-label="走勢指標"><option value="1">個股與加權報酬 %</option><option value="3">RSI6</option><option value="4">量比</option><option value="5">外資與投信 %</option><option value="7">融資與借賣 %</option><option value="9">千張持股四週變化 pp</option></select><button id="center">回到高點</button><button id="export">下載逐日 CSV</button></div><div id="key"></div></div>
+<div id="plot"></div><input type="range" id="cursor" aria-label="前後交易日" min="-60" max="60" value="0"><div id="day" aria-live="polite"></div>
+<p>高點 T 採盤中突破前 20 日高點，後 10 日未再創高。期間最低收盤較盤高跌至少一成列急跌。圖中個股與大盤皆以 T 日收盤歸零。法人為五日淨買占成交量，融資、借賣為五日餘額增減占成交量，千張週資料延後一個交易日使用。斷線表示缺資料。</p></section>
+<section><div class="bar"><h2>兩組波峰的前後 60 日</h2><div><span class="teal">● 急跌 699 波</span>　<span class="orange">● 其餘 440 波</span></div></div><div id="compare"></div>
+<p>逐日還原報酬中位數。T−1 的 RSI6 中位數為 76.55 與 71.86，外資五日淨買占量為 4.99% 與 8.33%。高點後 20 日的股價相對 T 收盤變動為 −8.24% 與 −2.99%。兩組由後續路徑區分，僅供事後比較。</p>
+<h2>2026 年分開檢驗</h2><div id="perf" class="scroll"></div><p>預警共 2,379 個股日，其中 698 個命中，逐日精確率 29.34%。按波峰計，339 波急跌中有 283 波在前五日亮過燈。訊號可在同一波重複出現，兩種比率的分母不同。</p>
+<p>樣本自 2023/12/19 至 2026/12/18，固定期末選股有存活偏差。2025 選門檻，2026 為保留測試。每筆假設交易與滑價合計 0.785%，空單另加年化 3% 借券成本。未驗證逐筆券源及成交限制。</p>
+<div class="controls"><a href="README.md" download>分析 MD</a><a href="waves.csv" download>逐波 CSV</a><a href="trades.csv" download>模擬交易 CSV</a><a href="https://github.com/pc007ya/TAIEX-LeverageX2/tree/main/signals">模型與資料 ↗</a></div></section>
+</main></body></html>

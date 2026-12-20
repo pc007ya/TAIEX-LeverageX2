@@ -32,3 +32,9 @@ python update_data.py
 - 可在「全部標的」同時勾選 0052 與 0055 比較；11/20 的 0055 除息 2.70 元另行標示，報酬不含配息。
 
 The positioning tab adds a shared-date TAIEX spot daily candlestick panel. OHLC comes from [TWSE historical index data](https://www.twse.com.tw/zh/indices/taiex/mi-5min-hist.html) ([open dataset description](https://data.gov.tw/dataset/11755)); chart joins candle closes to the same positioning dates and leaves missing/mismatched dates blank. The existing 18:00 Taipei closing-price workflow appends official candle sessions without truncating history. Local updater: `python scripts/update_index_candles.py`.
+
+## 多空訊號
+
+[76 檔橫軸燈號與波峰前後 60 交易日](https://pc007ya.github.io/TAIEX-LeverageX2/signals/) · [多空訊號邏輯、權重與資料範圍](signals/README.md)
+
+固定資料至 2026-12-18。空方模型在 2026 年測試的平均淨報酬為負。分數是訓練分位，僅用於研究。
