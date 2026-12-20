@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>每日選手投資筆記｜模擬單</title>
+<link rel="stylesheet" href="../book.css?v=1">
+<link rel="stylesheet" href="notes.css?v=1">
+<script type="module" src="notes.js?v=1"></script>
+</head>
+<body>
+<main class="diary">
+<nav aria-label="工具分頁"><a href="../../">台股面板</a><a href="../../tracking/">累積報酬</a><a href="../../positioning/">外資與 ETF</a><a href="../../crossmarket/">跨市場與估值</a><a href="../../rotation/">資金輪動</a><a href="../../signals/">多空訊號</a><a href="../" aria-current="page">模擬單</a></nav>
+<nav class="subnav" aria-label="模擬單子頁"><a href="../">資產與委託</a><a href="./" aria-current="page">每日選手投資筆記</a></nav>
+<header class="row"><div><p class="eyebrow">台股 76 檔 ／ 三策略模擬競賽</p><h1>每日選手投資筆記</h1><p class="intro">每天保留事前預測、進出場理由與盤後檢討，追蹤三位選手的策略演變。</p></div><a class="back-link" href="../">查看資產與持股 ↗</a></header>
+<section class="panel archive" aria-label="筆記日期">
+  <div class="row"><div><p class="eyebrow">日期與紀錄</p><h2 id="entryTitle">正在讀取筆記</h2><p id="entryMeta" class="quiet"></p></div><div class="date-tools"><button id="older" type="button" aria-label="上一日">‹</button><label for="date">報告日</label><select id="date" disabled></select><button id="newer" type="button" aria-label="下一日">›</button></div></div>
+  <div class="row archive-bottom"><p class="quiet" id="archiveCount"></p><a id="original" hidden>查看當日 Markdown 原文</a></div>
+</section>
+<div class="filter" aria-label="筆記檢視">
+  <button type="button" data-scope="all" aria-pressed="true">全部</button>
+  <button type="button" data-scope="A" aria-pressed="false" class="a"><strong>A</strong> 趨勢延續</button>
+  <button type="button" data-scope="B" aria-pressed="false" class="b"><strong>B</strong> 極端反轉</button>
+  <button type="button" data-scope="C" aria-pressed="false" class="c"><strong>C</strong> 法人與大戶</button>
+  <button type="button" data-scope="common" aria-pressed="false">共用盤勢與結算</button>
+</div>
+<p id="status" role="status" class="quiet" aria-live="polite">載入中…</p>
+<div class="note-grid"><aside class="panel toc" aria-label="章節目錄"><h2>章節</h2><nav id="toc" aria-label="本文目錄"></nav></aside><article id="note" aria-label="每日投資筆記內容"></article></div>
+<footer>報告為模擬研究紀錄。起始本金各自為新台幣 1,000 萬元，未送出實際委託。</footer>
+</main>
+</body>
+</html>
