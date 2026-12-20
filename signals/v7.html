@@ -7,7 +7,7 @@ main{max-width:1240px}h1{font-size:clamp(23px,3vw,32px)}#path{display:grid;grid-
 @media(max-width:760px){nav{flex-wrap:wrap}nav a{padding:5px 6px}#path{grid-template-columns:repeat(4,1fr)}#path div{font-size:12px;padding:5px}#path b{font-size:16px}#point{font-size:13px}section,header{padding:13px}main{padding:10px}td,th{padding:6px;font-size:13px}td:first-child,th:first-child{min-width:96px;max-width:122px;white-space:normal}canvas{height:210px}.stats div{padding:8px}.stats{grid-template-columns:repeat(2,1fr)}}
 </style></head>
 <body><main>
-<nav><a href="./">← 多空訊號</a><a href="#replay">分鐘回放</a><a href="#comparison">扣成本比較</a><a href="#method">條件與資料</a><a href="method.html">V6 方法</a></nav>
+<nav><a href="./">← 多空訊號</a><a href="#replay">分鐘回放</a><a href="#comparison">扣成本比較</a><a href="#method">條件與資料</a><a href="#sources">資料查核</a><a href="method.html">V6 方法</a></nav>
 <header><small>台股 76 檔　／　2023.12.19 – 2026.12.18</small>
 <h1>V7　漲停開板後，反彈能否站回 VWAP？</h1>
 <div class="stats"><div>完整分鐘線股日<strong>228 / 54,150</strong></div><div>候選股日已核對<strong>0 / 46</strong></div><div>V6 每筆淨報酬<strong>+0.088%</strong></div><div>V7 每筆淨報酬<strong>待補資料</strong></div></div>
@@ -34,6 +34,11 @@ main{max-width:1240px}h1{font-size:clamp(23px,3vw,32px)}#path{display:grid;grid-
 <li><b>成本。</b>當日收盤低於整日成交金額 ÷ 股數，且比含當日的 60 交易日累計成交金額 ÷ 累計股數高至少 15%。這是市場換手均價，無法代表現有股東的持有成本。跨價格調整或資料不足的視窗不計。1,827 個觸漲停股日中，488 個無可用的 60 日成本，18 個無完整籌碼，兩者可能重疊。</li>
 <li><b>籌碼。</b>外資與投信五日合計賣超、融資五日增加、借券賣出餘額五日增加、當時可用的逾千張持股占比四週下降，各一分。四項齊備且至少兩分才通過。門檻均為研究假設。</li></ol>
 <p>富邦 MoneyDJ 分鐘線以每分鐘（高＋低＋收）÷ 3 乘成交量後累加，再除累計量，估算盤中 VWAP。只取完整 270 格且有量 K 合成的開高低收符合日線的資料，排除零量沿用價。尾盤最後一格標為 13:30。TWSE 日線成交範圍可能與盤中不同。籌碼沿用 V6 的證交所及集保資料。</p>
-<p id="scope7"></p><details><summary>逐檔查看公開分鐘線缺口與待查日期</summary><p>每檔目前可用 2026/12/16–18。資料源僅提供近期分鐘線，12/15 只有部分時段。FinMind 歷史分 K 需額外權限。下表「待補」是日線初篩通過、必須再用分鐘線確認的日期。</p><div class="scroll"><table><thead><tr><th>個股</th><th>日線股日</th><th>分鐘已驗</th><th>缺分鐘線</th><th>觸頂已驗 / 全部</th><th>候選待補日期</th></tr></thead><tbody id="gaps"></tbody></table></div></details><div class="controls"><a href="v7-missing.csv" download>46 個待補股日</a><a href="v7-trades.csv" download>分批交易明細</a><a href="v7-events.csv" download>觸漲停事件</a><a href="v7-coverage.csv" download>76 檔覆蓋率</a></div>
+<p id="scope7"></p>
+<div id="sources"><h2>公開資料查核　2026/12/20</h2>
+<p><b>Goodinfo</b>　核對最近一個待補股日，創意（3443）2026/11/13 開盤與最高同為 8,645 元，最低 8,350，收盤 8,610。當天成交均價約 8,623.46 元，60 日成本乖離 +24.88%，籌碼 2 分。公開歷史頁能核對日線，無法確定開板後是否出現跌破、反彈、再下跌的先後順序。此日仍列待補。</p>
+<p><b>TradingView</b>　一般圖表約 5,000 根，按完整交易日 270 格換算約 18.5 天。最近的候選日距截止日含首尾已 26 個交易日。實際根數因成交及方案而異。圖表匯出範圍限已載入的資料，深度回測另有權限，官方禁止自動採集。這次沒有採用 TradingView 分鐘資料。</p>
+<div class="controls"><a href="https://goodinfo.tw/tw/ShowK_Chart.asp?STOCK_ID=3443">創意日線</a><a href="https://www.tradingview.com/support/solutions/43000480679-historical-intraday-data-bars-and-limits-explained/">TradingView 歷史長度</a><a href="https://www.tradingview.com/support/solutions/43000537255-how-to-export-chart-data/">匯出範圍</a><a href="https://www.tradingview.com/support/solutions/43000674726-why-is-my-account-banned-due-to-suspicious-activity/">使用限制</a></div></div>
+<details><summary>逐檔查看公開分鐘線缺口與待查日期</summary><p>每檔目前可用 2026/12/16–18。資料源僅提供近期分鐘線，12/15 只有部分時段。FinMind 歷史分 K 需額外權限。下表「待補」是日線初篩通過、必須再用分鐘線確認的日期。</p><div class="scroll"><table><thead><tr><th>個股</th><th>日線股日</th><th>分鐘已驗</th><th>缺分鐘線</th><th>觸頂已驗 / 全部</th><th>候選待補日期</th></tr></thead><tbody id="gaps"></tbody></table></div></details><div class="controls"><a href="v7-missing.csv" download>46 個待補股日</a><a href="v7-trades.csv" download>分批交易明細</a><a href="v7-events.csv" download>觸漲停事件</a><a href="v7-coverage.csv" download>76 檔覆蓋率</a></div>
 </section><section><small>04　／　與固定回測分開記錄</small><h2>盤後前瞻追蹤</h2><p id="forward7">讀取中…</p><div id="ledger"></div></section>
 </main></body></html>
