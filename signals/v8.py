@@ -22,6 +22,11 @@ def features8(x):
     for n,f in zip([1,5,20,60],COSTS):
         cost=cash.rolling(n).sum()/shares.rolling(n).sum()/fac
         out[f]=cost.where(change.rolling(n).sum()==0) if n>1 else cost
+    # Daily slope of each rolling line on a common ex-distribution basis.
+    for f in COSTS[1:4]:
+        prev=out[f].shift()
+        move=100*(out[f]*x.factor/prev-1)
+        out[f+'Move']=move.where((prev>0)&(out[f]>0)&np.isfinite(move))
     breakout=((close>(x.h*fac).shift().rolling(20).max()) &
               (shares>=1.5*shares.shift().rolling(20).mean()))
     # Prefer the latest volume breakout in 60 sessions, else highest-volume up day.

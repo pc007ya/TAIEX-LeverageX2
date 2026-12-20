@@ -45,3 +45,25 @@
  #panel .tableBar>div:last-child{display:none}
  header .schedule{display:none}
 }
+
+.gridHelp,#slopeOptions{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}
+.gridHelp{font-size:13px;color:#476172;margin:8px 0}
+#slopeOptions label{display:inline-flex;align-items:center;gap:5px}
+#strongMove{font-size:13px;padding:4px 6px}
+#grid th{cursor:pointer;padding:0}
+#grid th button{width:100%;display:block;padding:11px 8px;text-align:inherit;color:inherit;font-size:inherit;white-space:nowrap}
+#grid th button:after{content:"⇅";margin-left:4px;color:#657e8b;font-size:12px}
+#grid th[aria-sort=ascending] button:after{content:"↑";color:inherit}
+#grid th[aria-sort=descending] button:after{content:"↓";color:inherit}
+#grid th[aria-sort]:not([aria-sort=none]),#grid th button:hover{background:#d1e8e7;color:#075e59}
+#grid th button:focus-visible{outline-offset:-3px}
+#grid .move{margin-right:4px;font-weight:700;font-size:12px;letter-spacing:-1px}
+#grid .moveDetail{display:block;color:#496175;font-size:12px;line-height:1.35}
+#grid{--code:66px}
+@media(max-width:760px){
+ #grid{--code:54px}
+ #grid th button{padding:10px 5px}
+ #grid th button:after{margin-left:2px;font-size:11px}
+ .gridHelp,#slopeOptions{font-size:12px;gap:4px 9px}
+ #strongMove{padding:4px 2px;font-size:12px}
+}

@@ -87,6 +87,20 @@ class TestV8(unittest.TestCase):
   pd.testing.assert_frame_equal(out.iloc[:80],v8.features8(x.iloc[:80]))
   self.assertAlmostEqual(out.vw5.iloc[-1],x.cash.tail(5).sum()/x.shares.tail(5).sum())
   self.assertTrue((out.anchorDay.dropna()<=x.date.loc[out.anchorDay.notna()]).all())
+ def test_cost_directions(self):
+  s=read('state.json');k='2395'
+  x=features(pd.DataFrame(s['bars'][k],columns=C).assign(k=k))
+  x['pe']=x.date.map(s['pe8'][k])
+  x['shares']=100;x['cash']=10000;x['factor']=1.0
+  x.loc[x.index[-1],'factor']=1.1
+  x.loc[x.index[-1],'cash']=10000
+  out=v8.features8(x)
+  for n,f in zip([5,20,60],['vw5','vw20','vw60x']):
+   self.assertTrue(pd.isna(out[f+'Move'].iloc[n-1]))
+   self.assertAlmostEqual(out[f+'Move'].iloc[-2],0)
+   self.assertAlmostEqual(out[f+'Move'].iloc[-1],10/n)
+  x.loc[x.index[-2],'cash']=np.nan
+  self.assertTrue(pd.isna(v8.features8(x).vw5Move.iloc[-1]))
  def test_intraday8(self):
   q=[(i,100,100,100,100,1) for i in range(0,270,5)]
   q[-3:]=[(255,95,96,94,95,1),(260,96,100,96,98,1),(265,98,98,97,97,1)]
