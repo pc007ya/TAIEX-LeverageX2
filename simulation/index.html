@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>模擬單｜三策略資產追蹤</title>
+<link rel="stylesheet" href="book.css?v=1"><script src="book.js?v=1" defer></script>
+</head>
+<body>
+<main>
+<nav aria-label="工具分頁"><a href="../">台股面板</a><a href="../tracking/">累積報酬</a><a href="../positioning/">外資與 ETF</a><a href="../crossmarket/">跨市場與估值</a><a href="../rotation/">資金輪動</a><a href="../signals/">多空訊號</a><a href="./" aria-current="page">模擬單</a></nav>
+<header class="row"><div><p class="eyebrow">台股 76 檔　／　模擬交易</p><h1>模擬單</h1></div><div class="meta"><strong id="asof">正在讀取紀錄</strong><br>各自起始 1,000 萬元・無實單</div></header>
+<p id="issue" role="alert" hidden></p>
+<div id="loaded" hidden>
+<section class="panel" aria-labelledby="curveTitle">
+<div class="row"><h2 id="curveTitle">累積資產 <small>新台幣</small></h2><div class="toggle" id="measure"><button data-unit="nav" aria-pressed="true">淨值</button><button data-unit="pct" aria-pressed="false">報酬率</button></div></div>
+<div id="legend"></div>
+<div id="curve" role="img" aria-label="三策略資產淨值折線圖"></div>
+<div id="readout" aria-live="polite"></div>
+<div class="row"><p id="chartHint"></p><details id="history"><summary>每日淨值</summary><div class="scroll"><table><thead><tr><th>日期</th><th>A 趨勢</th><th>B 反轉</th><th>C 籌碼</th></tr></thead><tbody id="records"></tbody></table></div></details></div>
+</section>
+<div class="row planHead"><div><h2>持股與進出計畫</h2><p id="ref"></p></div><label>計畫日 <select id="date"></select></label></div>
+<p id="outlook"></p>
+<div class="row tools"><div class="toggle" id="view"><button data-view="all" aria-pressed="true">全部</button><button data-view="held" aria-pressed="false">持股</button><button data-view="long" aria-pressed="false">做多</button><button data-view="short" aria-pressed="false">做空</button></div><input id="search" type="search" aria-label="搜尋股票" placeholder="搜尋代號或股名"></div>
+<div id="jump"></div><div id="books"></div>
+<details class="panel rules" id="rules"><summary>進場、停利停損與淨值計算</summary>
+<p>三個帳戶各自以 1,000 萬元模擬同一筆資金，資產不可相加。折線使用已核實的盤後淨值，包含未平倉按收盤評價及已發生成本。若資料待核，不以零或前值補線。計畫金額按整張名目金額估算，每張 1,000 股，現金預留費用，放空所得不重複使用。</p>
+<p>首輪僅在 12/21 09:15 至 11:00 前進場。使用已完成的 5 分 K 和從 09:00 起累積成交金額除以成交股數的當日均價（VWAP）。三套策略皆須先確認，再於下一根 5 分 K 實際觸及原價才認列。未成交可重新確認，每單只做一輪。進場前碰停損即取消，缺券、交易受限或跳空越價不追。僅日高低涵蓋買賣價，無法確認成交次序時列待核。</p>
+<p>第一段出一半，奇數張向上取整。其餘出第二段，停損維持原價。單張只用第一段。進場後同根觸及停利和停損而先後不明，採停損優先。跳空依下一可成交價，鎖死時繼續列持倉。到期日 13:20 起按首筆可成交價退出。12/25 休市，首週週單至 12/24。</p>
+<p>情境試算採雙邊手續費各 0.1425%、滑價各 0.05%。合格當沖賣出稅 0.15%，週單以 0.30% 估列。實際稅費依成交情形核算。達標試算假設各段皆按目標出場，停損試算假設全數按原價停損。跳空與額外券費可能擴大損失。</p>
+<p><a href="https://www.twse.com.tw/zh/trading/day-trading.html">證交所當沖名單</a>　<a href="https://www.twse.com.tw/zh/trading/holiday.html">開休市日期</a>　<a href="../signals/">個股籌碼與成本線</a></p>
+</details>
+</div></main></body></html>
